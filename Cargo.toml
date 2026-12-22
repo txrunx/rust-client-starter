@@ -3,7 +3,7 @@ name = "client-starter"
 version = "0.1.0"
 edition = "2021"
 publish = false
-description = "Ready-made client dashboard in Rust: CRM, invoicing, newsletters, surveys, chat forms, document signing, shared inbox, staff records, stock, paper archive, social posts, charts from spreadsheets, vehicles on a map, short links, uptime and page tracking"
+description = "Ready-made client dashboard in Rust: CRM, invoicing, newsletters, surveys, chat forms, document signing, shared inbox, staff records, stock, paper archive, social posts, charts from spreadsheets, vehicles on a map, computer time, short links, uptime and page tracking"
 
 [dependencies]
 argon2 = "0.6"
@@ -48,6 +48,9 @@ incremental = false
 opt-level = 3
 [profile.dev.package.blake2]
 opt-level = 3
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61.2", features = ["Win32_Storage_FileSystem", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging"] }
 
 [dev-dependencies]
 rqrr = { version = "0.11.0", default-features = false }

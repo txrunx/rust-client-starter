@@ -443,6 +443,7 @@ dependencies = [
  "toml",
  "unicode-segmentation",
  "url",
+ "windows-sys 0.61.2",
  "zip",
 ]
 

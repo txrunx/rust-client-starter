@@ -21,6 +21,7 @@ Each one works in this dashboard, and also has its own repository with only that
 | Staff | Staff records, leave requests, clocking in and out | [Guide](src/apps/staff/README.md) | [rust-staff-records](https://github.com/txrunx/rust-staff-records) |
 | Stock | Items, places, labels, parts lists, purchase orders | [Guide](src/apps/stock/README.md) | [rust-stock-keeping](https://github.com/txrunx/rust-stock-keeping) |
 | Map | Vehicles on a live map, trips, places, sharing | [Guide](src/apps/fleet/README.md) | [rust-vehicle-map](https://github.com/txrunx/rust-vehicle-map) |
+| My time | Time spent per program, window and project on a Windows computer | [Guide](src/apps/mytime/README.md) | [rust-computer-time](https://github.com/txrunx/rust-computer-time) |
 | Archive | Search PDFs, photos and scans by the words in them | [Guide](src/apps/archive/README.md) | [rust-document-archive](https://github.com/txrunx/rust-document-archive) |
 | Charts | Charts and shared boards from Excel files and Google Sheets | [Guide](src/apps/charts/README.md) | [rust-sheet-charts](https://github.com/txrunx/rust-sheet-charts) |
 | Social posts | Plan posts in a calendar and publish them on several networks | [Guide](src/apps/posts/README.md) | [rust-social-planner](https://github.com/txrunx/rust-social-planner) |

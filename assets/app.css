@@ -273,3 +273,7 @@ input[type="file"] { padding: .6rem; }
 @media (prefers-color-scheme: dark) { .map-tiles { filter: invert(1) hue-rotate(180deg) brightness(.95) contrast(.9); } .marker .name, .place text { fill: #fff; stroke: #15171b; } .map-picture { background: #1c1f24; } .place circle { stroke: #2ec46d; fill: rgb(46 196 109 / .16); } .route { stroke: #6ea0ff; } .route-edge { stroke: #15171b; } }
 @media (max-width: 760px) { .map-picture { height: 380px; } }
 @media print { .map-buttons { display: none; } }
+.plain-legend { margin: 0; font-size: inherit; color: var(--text); }
+.sort-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: .75rem 1.5rem; align-items: start; } .sort-row h2 { margin: 0; overflow-wrap: anywhere; } .cut { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: .25rem; }
+.sort-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: .6rem; align-items: end; } .sort-fields label { margin: 0; } .sort-fields .new-name { grid-column: 1 / 3; order: 1; }
+.sort-row:not(:has(option[value="0"]:checked)) .new-name { display: none; } @media (max-width: 760px) { .sort-row { grid-template-columns: minmax(0, 1fr); } .sort-fields { grid-template-columns: minmax(0, 1fr); } .sort-fields .new-name { grid-column: 1; order: 0; } }

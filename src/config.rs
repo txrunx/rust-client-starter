@@ -32,6 +32,8 @@ pub struct Config {
     pub charts: Charts,
     #[serde(default)]
     pub fleet: Fleet,
+    #[serde(default)]
+    pub mytime: Mytime,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -139,6 +141,7 @@ pub struct Apps {
     pub posts: bool,
     pub charts: bool,
     pub fleet: bool,
+    pub mytime: bool,
     pub invoices: bool,
     pub crm: bool,
 }
@@ -185,6 +188,7 @@ impl Default for Apps {
             posts: true,
             charts: true,
             fleet: true,
+            mytime: true,
             invoices: true,
             crm: true,
         }
@@ -234,6 +238,28 @@ impl Fleet {
             return Err("fleet.tiles must be an address with {z}, {x} and {y} in it".into());
         }
         if (1..=3650).contains(&self.keep_days) { Ok(()) } else { Err("fleet.keep_days must be between 1 and 3650".into()) }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Mytime {
+    /// Without mouse and keyboard for this long, nobody is there.
+    pub away_minutes: u64,
+    /// What was recorded before that is deleted.
+    pub keep_days: u32,
+}
+
+impl Default for Mytime {
+    fn default() -> Self {
+        Self { away_minutes: 3, keep_days: 365 }
+    }
+}
+
+impl Mytime {
+    fn check(&self) -> Result<(), String> {
+        if !(1..=120).contains(&self.away_minutes) { return Err("mytime.away_minutes must be between 1 and 120".into()) }
+        if (1..=3650).contains(&self.keep_days) { Ok(()) } else { Err("mytime.keep_days must be between 1 and 3650".into()) }
     }
 }
 
@@ -415,6 +441,7 @@ impl Config {
         config.crm.check()?;
         config.stock.check()?;
         config.fleet.check()?;
+        config.mytime.check()?;
         Ok(config)
     }
 

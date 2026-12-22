@@ -28,14 +28,9 @@ Each of these also has its own repository, linked in the [README](README.md).
 | Postiz † | Calendar, Bluesky, Mastodon, Telegram, Discord, reminders for other networks, pictures, approval |
 | Metabase † | Excel, CSV and Google Sheets, charts without formulas, boards, sharing by link |
 | Traccar | Vehicles on a live map from phones and two kinds of trackers, trips, places, alerts, sharing |
+| ActivityWatch † | Time per program, window and project on Windows, time by hand, reports, spreadsheet export |
 
-## 1. Business systems
-
-| Inspired by | First version |
-|---|---|
-| ActivityWatch † | Time spent per app |
-
-## 2. Automation and data
+## 1. Automation and data
 
 | Inspired by | First version |
 |---|---|
@@ -46,7 +41,7 @@ Each of these also has its own repository, linked in the [README](README.md).
 | OpenSEO, Elmo | Site audits and search or AI visibility |
 | Agent Reach | Web and social reading tools for agents |
 
-## 3. AI apps
+## 2. AI apps
 
 | Inspired by | First version |
 |---|---|

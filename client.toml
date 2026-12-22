@@ -32,6 +32,7 @@ archive = true                 # scanned and digital papers that you can search
 posts = true                   # social posts, planned in a calendar
 charts = true                  # charts from Excel files and Google Sheets
 fleet = true                   # vehicles on a map
+mytime = true                  # time spent at this computer, off until you start it
 stock = true                   # stock, suppliers and purchase orders
 crm = true                     # people, deals, notes and follow-ups
 invoices = true                # invoices and payments
@@ -77,3 +78,7 @@ tiles = "https://tile.openstreetmap.org/{z}/{x}/{y}.png" # the map server
 tiles_by = "© OpenStreetMap contributors" # shown under every map
 keep_days = 90                 # older positions are deleted
 miles = false                  # true shows miles and mph
+
+[mytime]
+away_minutes = 3               # without mouse and keyboard for this long, nobody is there
+keep_days = 365                # older recordings are deleted

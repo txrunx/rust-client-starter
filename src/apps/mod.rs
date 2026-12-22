@@ -10,6 +10,7 @@ pub mod fleet;
 pub mod inbox;
 pub mod invoices;
 pub mod links;
+pub mod mytime;
 pub mod news;
 pub mod posts;
 pub mod signing;
@@ -38,6 +39,7 @@ pub struct Running {
     pub posts: posts::Engine,
     pub charts: charts::Engine,
     pub fleet: fleet::Engine,
+    pub mytime: mytime::Engine,
 }
 
 impl Running {
@@ -53,6 +55,7 @@ impl Running {
             posts: posts::Engine::new()?,
             charts: charts::Engine::new()?,
             fleet: fleet::Engine::new(config)?,
+            mytime: mytime::Engine::default(),
         })
     }
 }
@@ -72,6 +75,7 @@ pub fn create_tables(w: &Writer) -> Result<()> {
     posts::create_tables(w)?;
     charts::create_tables(w)?;
     fleet::create_tables(w)?;
+    mytime::create_tables(w)?;
     Ok(())
 }
 
@@ -118,6 +122,9 @@ pub fn routes(config: &Config) -> Router<App> {
     }
     if config.apps.fleet {
         router = router.merge(fleet::routes());
+    }
+    if config.apps.mytime {
+        router = router.merge(mytime::routes());
     }
     if config.apps.crm {
         router = router.merge(crm::routes());
@@ -180,6 +187,9 @@ pub fn menu(config: &Config) -> Vec<(&'static str, &'static str, Role)> {
     if config.apps.fleet {
         menu.extend(fleet::MENU);
     }
+    if config.apps.mytime {
+        menu.extend(mytime::MENU);
+    }
     if config.apps.crm {
         menu.extend(crm::MENU);
     }
@@ -226,11 +236,15 @@ pub fn start_jobs(app: &App) {
     if app.config.apps.fleet {
         fleet::start(app);
     }
+    if app.config.apps.mytime {
+        tokio::spawn(mytime::record(app.clone()));
+    }
 }
 
 /// Runs once, when the program is stopped.
 pub fn finish(app: &App) -> Result<()> {
     links::save_now(app)?;
+    mytime::save_now(app)?;
     Ok(())
 }
 
@@ -240,6 +254,7 @@ pub fn tidy(app: &App) -> Result<()> {
     news::forget_unconfirmed(app)?;
     chats::forget_unfinished(app)?;
     fleet::forget_old(app)?;
+    mytime::forget_old(app)?;
     Ok(())
 }
 
