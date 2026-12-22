@@ -18,12 +18,12 @@ Each of these also has its own repository, linked in the [README](README.md).
 | Twenty † | People, clients, deal board, notes, follow-ups, won deal to invoice |
 | Dub † | Short links, QR codes, clicks per day, devices and sources |
 | Listmonk † | Lists, confirmed sign-up, newsletters, unsubscribe, refused addresses |
+| Formbricks † | Surveys by link, five kinds of questions, results, spreadsheet export |
 
 ## 1. Small apps that clients ask for
 
 | Inspired by | First version |
 |---|---|
-| Formbricks † | Surveys and results |
 | Typebot † | Chat-style forms |
 | Documenso † | Send a PDF and collect signatures |
 

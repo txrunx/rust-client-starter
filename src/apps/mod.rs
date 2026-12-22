@@ -6,6 +6,7 @@ pub mod crm;
 pub mod invoices;
 pub mod links;
 pub mod news;
+pub mod surveys;
 pub mod uptime;
 
 use crate::auth::{Role, User};
@@ -40,6 +41,7 @@ pub fn create_tables(w: &Writer) -> Result<()> {
     changes::create_tables(w)?;
     links::create_tables(w)?;
     news::create_tables(w)?;
+    surveys::create_tables(w)?;
     Ok(())
 }
 
@@ -56,6 +58,9 @@ pub fn routes(config: &Config) -> Router<App> {
     }
     if config.apps.news {
         router = router.merge(news::routes());
+    }
+    if config.apps.surveys {
+        router = router.merge(surveys::routes());
     }
     if config.apps.crm {
         router = router.merge(crm::routes());
@@ -87,6 +92,9 @@ pub fn menu(config: &Config) -> Vec<(&'static str, &'static str, Role)> {
     }
     if config.apps.news {
         menu.extend(news::MENU);
+    }
+    if config.apps.surveys {
+        menu.push(surveys::MENU);
     }
     if config.apps.crm {
         menu.extend(crm::MENU);

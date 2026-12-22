@@ -105,6 +105,7 @@ pub struct Apps {
     pub changes: bool,
     pub links: bool,
     pub news: bool,
+    pub surveys: bool,
     pub invoices: bool,
     pub crm: bool,
 }
@@ -134,6 +135,7 @@ impl Default for Apps {
             changes: true,
             links: true,
             news: true,
+            surveys: true,
             invoices: true,
             crm: true,
         }

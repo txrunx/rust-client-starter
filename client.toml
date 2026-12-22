@@ -22,6 +22,7 @@ uptime = true
 changes = true                 # page change tracker
 links = true                   # short links and QR codes
 news = true                    # newsletters and subscribers
+surveys = true                 # questions and answers
 crm = true                     # people, deals, notes and follow-ups
 invoices = true                # invoices and payments
 
