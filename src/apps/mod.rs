@@ -2,6 +2,7 @@
 //! This file is the only place that connects them to the rest of the program.
 
 pub mod changes;
+pub mod chats;
 pub mod crm;
 pub mod invoices;
 pub mod links;
@@ -42,6 +43,7 @@ pub fn create_tables(w: &Writer) -> Result<()> {
     links::create_tables(w)?;
     news::create_tables(w)?;
     surveys::create_tables(w)?;
+    chats::create_tables(w)?;
     Ok(())
 }
 
@@ -61,6 +63,9 @@ pub fn routes(config: &Config) -> Router<App> {
     }
     if config.apps.surveys {
         router = router.merge(surveys::routes());
+    }
+    if config.apps.chats {
+        router = router.merge(chats::routes());
     }
     if config.apps.crm {
         router = router.merge(crm::routes());
@@ -95,6 +100,9 @@ pub fn menu(config: &Config) -> Vec<(&'static str, &'static str, Role)> {
     }
     if config.apps.surveys {
         menu.push(surveys::MENU);
+    }
+    if config.apps.chats {
+        menu.push(chats::MENU);
     }
     if config.apps.crm {
         menu.extend(crm::MENU);
@@ -136,6 +144,7 @@ pub fn finish(app: &App) -> Result<()> {
 pub fn tidy(app: &App) -> Result<()> {
     uptime::remove_old_checks(app)?;
     news::forget_unconfirmed(app)?;
+    chats::forget_unfinished(app)?;
     Ok(())
 }
 

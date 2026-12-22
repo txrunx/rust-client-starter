@@ -19,12 +19,12 @@ Each of these also has its own repository, linked in the [README](README.md).
 | Dub † | Short links, QR codes, clicks per day, devices and sources |
 | Listmonk † | Lists, confirmed sign-up, newsletters, unsubscribe, refused addresses |
 | Formbricks † | Surveys by link, five kinds of questions, results, spreadsheet export |
+| Typebot † | Chats that ask one question at a time, branches, unfinished answers, alerts |
 
 ## 1. Small apps that clients ask for
 
 | Inspired by | First version |
 |---|---|
-| Typebot † | Chat-style forms |
 | Documenso † | Send a PDF and collect signatures |
 
 ## 2. Business systems

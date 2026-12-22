@@ -19,6 +19,8 @@ pub struct Config {
     #[serde(default)]
     pub news: News,
     #[serde(default)]
+    pub chats: Chats,
+    #[serde(default)]
     pub mail: Mail,
     #[serde(default)]
     pub crm: Crm,
@@ -84,10 +86,15 @@ pub struct Server {
     pub site: String,
 }
 
+/// "https://example.com", without anything after the name.
+fn is_site(address: &str) -> bool {
+    let host = address.strip_prefix("https://").or_else(|| address.strip_prefix("http://")).unwrap_or("");
+    !host.is_empty() && host.chars().all(|c| c.is_ascii_alphanumeric() || ".-:[]".contains(c))
+}
+
 impl Server {
     fn check(&self) -> Result<(), String> {
-        let host = self.site.strip_prefix("https://").or_else(|| self.site.strip_prefix("http://")).unwrap_or("");
-        if self.site.is_empty() || (!host.is_empty() && !host.contains(['/', '?', '#', ' ', '@'])) { return Ok(()) }
+        if self.site.is_empty() || is_site(&self.site) { return Ok(()) }
         Err("server.site must look like https://example.com, with nothing after the name".into())
     }
 }
@@ -106,6 +113,7 @@ pub struct Apps {
     pub links: bool,
     pub news: bool,
     pub surveys: bool,
+    pub chats: bool,
     pub invoices: bool,
     pub crm: bool,
 }
@@ -123,6 +131,7 @@ impl Apps {
         let users = [
             self.uptime,
             self.changes,
+            self.chats,
         ];
         users.contains(&true)
     }
@@ -136,6 +145,7 @@ impl Default for Apps {
             links: true,
             news: true,
             surveys: true,
+            chats: true,
             invoices: true,
             crm: true,
         }
@@ -199,6 +209,22 @@ impl Default for News {
 impl News {
     fn check(&self) -> Result<(), String> {
         if (1..=1000).contains(&self.per_minute) { Ok(()) } else { Err("news.per_minute must be between 1 and 1000".into()) }
+    }
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Chats {
+    /// Websites that may show a chat form inside their own pages.
+    pub websites: Vec<String>,
+}
+
+impl Chats {
+    fn check(&self) -> Result<(), String> {
+        match self.websites.iter().find(|w| !is_site(w)) {
+            Some(wrong) => Err(format!("chats.websites: {wrong:?} must look like https://example.com, with nothing after the name")),
+            None => Ok(()),
+        }
     }
 }
 
@@ -281,6 +307,7 @@ impl Config {
         config.changes.check()?;
         config.server.check()?;
         config.news.check()?;
+        config.chats.check()?;
         config.mail.check()?;
         config.crm.check()?;
         Ok(config)
