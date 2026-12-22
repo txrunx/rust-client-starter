@@ -3,6 +3,8 @@
 mod chart;
 mod pages;
 mod probe;
+#[cfg(test)]
+mod tests;
 
 pub use pages::MENU;
 
@@ -10,10 +12,11 @@ use crate::auth::{Role, User};
 use crate::config::Config;
 use crate::db::{require, Reader, Writer};
 use crate::error::{AppError, Result};
-use crate::jobs::Claim;
-use crate::ui::duration;
+use crate::jobs::{Claim, Jobs};
+use crate::clock::duration;
 use crate::web::check_url;
 use crate::{alerts, now_ms, App};
+use std::sync::Arc;
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::routing::{get, post, put};
@@ -123,6 +126,13 @@ pub struct Incident {
 pub enum Change {
     WentDown { reason: String },
     Recovered { down_ms: u64 },
+}
+
+/// Remembers which monitors are being checked, so none is checked twice at once.
+pub type Engine = Arc<Jobs>;
+
+pub fn engine() -> Engine {
+    Jobs::new(32)
 }
 
 pub fn create_tables(w: &Writer) -> Result<()> {
@@ -277,7 +287,7 @@ pub async fn run_scheduler(app: App) {
             if !is_due(&monitor, &state, now) {
                 continue;
             }
-            if let Some(claim) = app.uptime.claim(monitor.id) {
+            if let Some(claim) = app.apps.uptime.claim(monitor.id) {
                 tokio::spawn(check_now(app.clone(), claim, monitor));
             }
         }
@@ -429,7 +439,7 @@ async fn check(State(app): State<App>, user: User, Path(id): Path<u64>) -> Resul
     if !monitor.active {
         return Err(AppError::invalid("This monitor is paused"));
     }
-    let claim = app.uptime
+    let claim = app.apps.uptime
         .claim(id)
         .ok_or_else(|| AppError::new(StatusCode::CONFLICT, "A check is already running"))?;
     check_now(app.clone(), claim, monitor).await?;

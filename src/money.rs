@@ -1,5 +1,7 @@
 //! Exact money. Amounts are whole numbers of the smallest unit (cents), never fractions.
 
+use std::collections::BTreeMap;
+
 /// Currency codes offered, with the number of decimals each one uses.
 pub const CURRENCIES: [(&str, u32); 34] = [
     ("AED", 2), ("AUD", 2), ("BGN", 2), ("BHD", 3), ("BRL", 2), ("CAD", 2), ("CHF", 2), ("CNY", 2), ("CZK", 2),
@@ -66,6 +68,16 @@ pub fn grouped(value: i64, currency: &str) -> String {
         grouped.push(digit);
     }
     format!("{sign}{grouped}{part}")
+}
+
+/// Adds amounts per currency, one per line, because different currencies can't be summed.
+pub fn sums<'a>(amounts: impl Iterator<Item = (&'a str, i64)>) -> String {
+    let mut all: BTreeMap<&str, i64> = BTreeMap::new();
+    for (currency, amount) in amounts {
+        *all.entry(currency).or_default() += amount;
+    }
+    let shown: Vec<_> = all.iter().filter(|(_, v)| **v != 0).map(|(currency, v)| show(*v, currency)).collect();
+    if shown.is_empty() { "–".into() } else { shown.join("\n") }
 }
 
 /// Divides and rounds halves away from zero, as invoices usually do.

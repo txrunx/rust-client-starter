@@ -1,4 +1,4 @@
-use crate::db::{require, Writer};
+use crate::db::{require, Reader, Writer};
 use crate::error::{AppError, Result};
 use crate::{now_ms, App};
 use argon2::password_hash::{phc::PasswordHash, PasswordHasher, PasswordVerifier};
@@ -114,6 +114,16 @@ pub fn create_tables(w: &Writer) -> Result<()> {
 
 pub fn has_users(app: &App) -> Result<bool> {
     app.db.read(|r| Ok(!r.list::<User>(USERS)?.is_empty()))
+}
+
+/// Id and name of everyone who can use the apps, for "who is responsible" lists.
+pub fn editors(r: &Reader) -> Result<Vec<(u64, String)>> {
+    let users: Vec<User> = r.list(USERS)?;
+    Ok(users.into_iter().filter(|u| u.role >= Role::Editor).map(|u| (u.id, u.name)).collect())
+}
+
+pub fn is_editor(w: &Writer, id: u64) -> Result<bool> {
+    Ok(w.get::<User>(USERS, id)?.is_some_and(|u| u.role >= Role::Editor))
 }
 
 pub fn remove_expired_sessions(app: &App) -> Result<()> {

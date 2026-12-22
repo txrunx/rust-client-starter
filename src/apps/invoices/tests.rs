@@ -267,7 +267,7 @@ async fn the_spreadsheet_is_safe_to_open() {
 
 #[tokio::test]
 async fn invoicing_can_be_switched_off() {
-    let s = server_with("[apps]\nuptime = false\nchanges = false\ninvoices = false").await;
+    let s = server_with("[apps]\ninvoices = false").await;
     let admin = s.setup().await;
     assert_eq!(s.page(&admin, "/invoices").await.0, 404);
     assert_eq!(s.page(&admin, "/").await.0, 200);

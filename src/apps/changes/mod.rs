@@ -13,7 +13,8 @@ use crate::config::Config;
 use crate::db::{require, Reader, Writer};
 use crate::error::{AppError, Result};
 use crate::jobs::{Claim, Jobs};
-use crate::web::{check_url, open_client, public_client};
+use crate::public_web::public_client;
+use crate::web::{check_url, open_client};
 use crate::{alerts, now_ms, App};
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
@@ -230,7 +231,7 @@ fn forget_versions(w: &Writer, id: u64) -> Result<()> {
 async fn check_now(app: App, claim: Claim, watch: Watch) -> Result<()> {
     let _turn = claim.turn().await?;
     let options = &app.config.changes;
-    let read = read::read(&app.changes.http, &watch, options.allow_private_addresses).await;
+    let read = read::read(&app.apps.changes.http, &watch, options.allow_private_addresses).await;
     let message = app.db.write(|w| record(w, &watch, read, options.keep_versions))?;
     if let Some((event, text)) = message {
         alerts::send(&app, event, text);
@@ -276,7 +277,7 @@ pub async fn run_scheduler(app: App) {
             if !is_due(&watch, &state, now) {
                 continue;
             }
-            if let Some(claim) = app.changes.jobs.claim(watch.id) {
+            if let Some(claim) = app.apps.changes.jobs.claim(watch.id) {
                 tokio::spawn(check_now(app.clone(), claim, watch));
             }
         }
@@ -333,7 +334,7 @@ async fn check(State(app): State<App>, user: User, Path(id): Path<u64>) -> Resul
     if !watch.active {
         return Err(AppError::invalid("This page is paused"));
     }
-    let claim = app.changes.jobs.claim(id)
+    let claim = app.apps.changes.jobs.claim(id)
         .ok_or_else(|| AppError::new(StatusCode::CONFLICT, "A check is already running"))?;
     check_now(app.clone(), claim, watch).await?;
     app.db.read(|r| load_item(r, id)).map(Json)

@@ -1,7 +1,8 @@
 //! Fetches a page and turns it into plain lines of text that can be compared.
 
 use super::WatchSettings;
-use crate::web::{literal_is_private, read_body};
+use crate::public_web::literal_is_private;
+use crate::web::read_body;
 use encoding_rs::{Encoding, UTF_8};
 use reqwest::{Client, Url};
 use scraper::{node::Element, ElementRef, Html, Node, Selector};

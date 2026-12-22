@@ -8,11 +8,14 @@ A first version covers the features named here, not everything the original does
 
 ## Done
 
+Each of these also has its own repository, linked in the [README](README.md).
+
 | Inspired by | First version |
 |---|---|
 | Uptime Kuma | Website and port checks, history, outages, alerts, public status page |
 | changedetection.io | Page versions, comparison, page parts, ignored lines, alerts |
 | Invoice Ninja † | Clients, invoices, PDF, part payments, client links, spreadsheet export |
+| Twenty † | People, clients, deal board, notes, follow-ups, won deal to invoice |
 
 ## 1. Small apps that clients ask for
 
@@ -28,7 +31,6 @@ A first version covers the features named here, not everything the original does
 
 | Inspired by | First version |
 |---|---|
-| Twenty † | Contacts, companies, deals |
 | Chatwoot † | Shared inbox and website chat |
 | Frappe HR † | Employees, leave, attendance |
 | InvenTree | Parts, stock, suppliers |

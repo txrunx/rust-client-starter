@@ -2,8 +2,6 @@
 //! Pages are plain HTML made by Rust. There is no JavaScript.
 
 use crate::auth::{Role, User};
-use crate::config::Config;
-use crate::date::{Date, MONTHS};
 use crate::error::AppError;
 use crate::{apps, App};
 use axum::extract::{FromRequestParts, State};
@@ -80,7 +78,7 @@ pub struct Page<'a> {
 impl Page<'_> {
     pub fn show(&self, app: &App, user: &User, body: Markup) -> Markup {
         let mut menu = apps::menu(&app.config);
-        menu.extend([("/alerts", "Alerts", Role::Admin), ("/users", "Users", Role::Admin), ("/account", "Account", Role::Viewer)]);
+        menu.extend([("/users", "Users", Role::Admin), ("/account", "Account", Role::Viewer)]);
         html! { (DOCTYPE) html lang="en" {
             (head_tags(&format!("{} · {}", self.title, app.config.client.name), self.refresh_secs))
             body { div class="shell" {
@@ -236,64 +234,12 @@ pub async fn theme(State(app): State<App>) -> impl IntoResponse {
     ([(header::CONTENT_TYPE, "text/css; charset=utf-8")], css)
 }
 
-/// "22 Dec 2026, 14:05" in the client's time zone.
-pub fn time(config: &Config, ms: u64) -> String {
-    let zone = if config.client.utc_offset.0 == 0 { " UTC" } else { "" };
-    format!("{}, {}{zone}", Date::at(config, ms), clock(config, ms))
-}
-
-/// A short chart label: the day for long ranges, the clock for short ones.
-pub fn short_time(config: &Config, ms: u64, show_day: bool) -> String {
-    let (_, month, day) = Date::at(config, ms).parts();
-    if show_day { format!("{day} {}", MONTHS[month - 1]) } else { clock(config, ms) }
-}
-
-fn clock(config: &Config, ms: u64) -> String {
-    let minutes = ((ms / 60_000) as i64 + config.client.utc_offset.0).rem_euclid(1440);
-    format!("{:02}:{:02}", minutes / 60, minutes % 60)
-}
-
-/// "3 min", "2 h 5 min" or "4 d 1 h".
-pub fn duration(ms: u64) -> String {
-    let secs = ms / 1000;
-    match secs {
-        0..=59 => format!("{secs} s"),
-        60..=3599 => format!("{} min", secs / 60),
-        3600..=86_399 => format!("{} h {} min", secs / 3600, secs % 3600 / 60),
-        _ => format!("{} d {} h", secs / 86_400, secs % 86_400 / 3600),
-    }
-}
-
-/// Rounded down, so 99.999% never shows as a perfect 100%.
-pub fn percent(value: Option<f64>) -> String {
-    match value {
-        None => "–".into(),
-        Some(v) if v >= 100.0 => "100%".into(),
-        Some(v) => format!("{:.2}%", (v * 100.0).floor() / 100.0),
-    }
-}
-
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn times_follow_the_client_time_zone() {
-        let config = |offset: &str| Config::parse(&format!("[client]\nname = \"A\"\nutc_offset = \"{offset}\"")).unwrap();
-        // 2024-02-29 20:00 UTC, a leap day.
-        assert_eq!(time(&config("+00:00"), 1_709_236_800_000), "29 Feb 2024, 20:00 UTC");
-        assert_eq!(time(&config("+05:30"), 1_709_236_800_000), "1 Mar 2024, 01:30");
-        assert_eq!(time(&config("-08:00"), 1_709_236_800_000), "29 Feb 2024, 12:00");
-    }
-
-    #[test]
     fn text_on_brand_colors_stays_readable() {
         assert_eq!((ink_on("#101828"), ink_on("#ffe066")), ("#ffffff", "#000000"));
-    }
-
-    #[test]
-    fn almost_perfect_uptime_is_not_shown_as_perfect() {
-        assert_eq!(percent(Some(99.999)), "99.99%");
     }
 }

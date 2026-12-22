@@ -2,7 +2,8 @@
 
 use super::Point;
 use crate::config::Config;
-use crate::ui::{short_time, time};
+use crate::clock::{clock, time};
+use crate::date::{Date, MONTHS};
 use maud::{html, Markup};
 
 const WIDTH: f64 = 900.0;
@@ -123,4 +124,10 @@ mod tests {
     fn the_scale_rounds_up_to_friendly_numbers() {
         assert_eq!([0, 10, 11, 163, 401, 999].map(round_up), [10, 10, 20, 200, 500, 1000]);
     }
+}
+
+/// A short chart label: the day for long ranges, the clock for short ones.
+fn short_time(config: &Config, ms: u64, show_day: bool) -> String {
+    let (_, month, day) = Date::at(config, ms).parts();
+    if show_day { format!("{day} {}", MONTHS[month - 1]) } else { clock(config, ms) }
 }

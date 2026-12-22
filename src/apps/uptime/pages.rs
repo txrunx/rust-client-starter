@@ -1,8 +1,9 @@
 //! Uptime pages. They call the same functions as the JSON API.
 
 use super::*;
+use crate::clock::{duration, time};
 use crate::ui::{
-    self, bare, brand, checkbox, confirm, duration, error_text, field, heading, select, stat, time, Page, PageResult, Visitor,
+    self, bare, brand, checkbox, confirm, error_text, field, heading, select, stat, Page, PageResult, Visitor,
 };
 use axum::response::{IntoResponse, Redirect, Response};
 use axum::Form;
@@ -69,8 +70,8 @@ async fn list_page(State(app): State<App>, Visitor(user): Visitor) -> PageResult
                         div class="muted small target" title=(m.monitor.target) { (m.monitor.target) }
                     }
                     td { (bars(&app, &m.recent)) }
-                    td class="num" { (ui::percent(m.uptime_24h)) }
-                    td class="num" { (ui::percent(m.uptime_30d)) }
+                    td class="num" { (shown_percent(m.uptime_24h)) }
+                    td class="num" { (shown_percent(m.uptime_30d)) }
                     td class="num" { (millis(m.avg_ms_24h)) }
                 } } }
             } }
@@ -123,7 +124,7 @@ async fn monitor_page(
                 p class="stat" { (badge(m.state.status, m.monitor.active, m.retrying)) }
                 p class="muted small" { (m.state.message) }
             }
-            (stat(&format!("Uptime, {label}"), &ui::percent(past.uptime)))
+            (stat(&format!("Uptime, {label}"), &shown_percent(past.uptime)))
             (stat("Latest response", &millis(m.state.last_ms.map(u64::from))))
         }
         div class="card" {
@@ -316,7 +317,7 @@ pub async fn status(State(app): State<App>) -> PageResult {
         @if !monitors.is_empty() { div class="card scroll" { table {
             thead { tr { th { "Service" } th { "Status" } th class="num" { "Uptime, 30 days" } } }
             tbody { @for m in &monitors { tr {
-                td { (m.name) } td { (badge(m.status, true, false)) } td class="num" { (ui::percent(m.uptime_30d)) }
+                td { (m.name) } td { (badge(m.status, true, false)) } td class="num" { (shown_percent(m.uptime_30d)) }
             } } }
         } } }
     } }))
@@ -332,4 +333,23 @@ pub fn routes() -> Router<App> {
         .route("/uptime/{id}/delete", get(delete_page).post(delete_send))
         .route("/uptime/{id}/pause", post(pause_send))
         .route("/uptime/{id}/check", post(check_send))
+}
+
+/// Rounded down, so 99.999% never shows as a perfect 100%.
+fn shown_percent(value: Option<f64>) -> String {
+    match value {
+        None => "–".into(),
+        Some(v) if v >= 100.0 => "100%".into(),
+        Some(v) => format!("{:.2}%", (v * 100.0).floor() / 100.0),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn almost_perfect_uptime_is_not_shown_as_perfect() {
+        assert_eq!(shown_percent(Some(99.999)), "99.99%");
+    }
 }

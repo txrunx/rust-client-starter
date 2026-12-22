@@ -272,7 +272,7 @@ fn finish(mut canvas: Canvas, title: &str, footer: &str) -> Vec<u8> {
     let mut pdf = Pdf::new();
     pdf.catalog(catalog).pages(tree);
     pdf.pages(tree).kids((0..total).map(page_ref)).count(total as i32);
-    pdf.document_info(info).title(TextStr(title)).creator(TextStr("Rust Client Starter"));
+    pdf.document_info(info).title(TextStr(title)).creator(TextStr(env!("CARGO_PKG_NAME")));
     for (id, name) in [(regular, Name(b"Helvetica")), (bold, Name(b"Helvetica-Bold"))] {
         pdf.type1_font(id).base_font(name).encoding_predefined(Name(b"WinAnsiEncoding"));
     }

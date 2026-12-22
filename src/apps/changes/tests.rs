@@ -155,7 +155,7 @@ async fn a_redirect_to_a_private_address_is_blocked() {
     // The first hop is allowed only because this client is told its address directly.
     let (secret, _) = website("<p>secret</p>").await;
     let hop = listen(Router::new().route("/", get(move || async move { Redirect::to(&secret) }))).await;
-    let client = crate::web::public_client().unwrap();
+    let client = crate::public_web::public_client().unwrap();
     let error = client.get(format!("http://{hop}/")).send().await.unwrap_err();
     assert!(error.is_redirect());
 }

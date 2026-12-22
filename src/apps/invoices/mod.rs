@@ -4,47 +4,35 @@
 //! it: names, prices and tax stay as they were, even if the client moves later.
 //! An issued invoice is never edited or deleted, only paid or voided.
 
-mod money;
 mod pages;
 mod pdf;
 #[cfg(test)]
 mod tests;
 
-pub use pages::MENU;
+pub use pages::{client_section, MENU};
+pub use pages::link;
 
 use crate::auth::{random_token, Role, User};
 use crate::config::Config;
 use crate::date::Date;
 use crate::db::{require, Reader, Writer};
 use crate::error::{AppError, Result};
-use crate::{now_ms, App};
+use crate::clients::{self, Party};
+use crate::input::{amount, currency_decimals, date, text};
+use crate::{money, now_ms, App};
 use axum::extract::{Path, State};
-use axum::http::StatusCode;
-use axum::routing::{delete, get, post, put};
+use axum::routing::{delete, get, post};
 use axum::{Json, Router};
 use money::{divide, QUANTITY_DECIMALS, RATE_DECIMALS};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 const INVOICES: &str = "invoices";
-const CLIENTS: &str = "invoice_clients";
 const BUSINESS: &str = "invoice_business";
 const ONLY: u64 = 1;
 const MAX_LINES: usize = 100;
 /// Far above any real invoice, far below what the arithmetic can hold.
 const MAX_TOTAL: i128 = 1_000_000_000_000_000;
-
-/// Who sends or receives an invoice.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
-pub struct Party {
-    pub name: String,
-    #[serde(default)]
-    pub address: String,
-    #[serde(default)]
-    pub email: String,
-    #[serde(default)]
-    pub tax_id: String,
-}
 
 /// The sender's details and the defaults for new invoices.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -71,14 +59,6 @@ impl Business {
             payment_details: String::new(), prefix: "INV-".into(), next_number: 1,
         }
     }
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct Client {
-    pub id: u64,
-    pub created: u64,
-    #[serde(flatten)]
-    pub party: Party,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -243,52 +223,9 @@ pub struct PaymentInput {
     pub note: String,
 }
 
-fn text(value: &str, label: &str, max: usize) -> Result<String> {
-    // Browsers send line breaks as \r\n.
-    let value = value.replace("\r\n", "\n").trim().to_owned();
-    if value.chars().count() > max {
-        return Err(AppError::invalid(format!("{label} must be at most {max} characters")));
-    }
-    Ok(value)
-}
-
-fn date_or(value: &str, label: &str, default: Date) -> Result<Date> {
-    if value.trim().is_empty() {
-        return Ok(default);
-    }
-    Date::parse(value).ok_or_else(|| AppError::invalid(format!("{label} is not a valid date")))
-}
-
-fn amount(value: &str, label: &str, decimals: u32) -> Result<i64> {
-    money::parse(value, decimals).ok_or_else(|| {
-        let example = if decimals == 0 { "1234".to_owned() } else { format!("1234.{}", &"567"[..decimals as usize]) };
-        AppError::invalid(format!("{label} must be a number like {example}, without commas"))
-    })
-}
-
 fn rate(value: &str) -> Result<i64> {
     let rate = amount(value, "Tax rate", RATE_DECIMALS)?;
     if (0..=10_000).contains(&rate) { Ok(rate) } else { Err(AppError::invalid("Tax rate must be 0 to 100")) }
-}
-
-fn currency_decimals(currency: &str) -> Result<u32> {
-    money::decimals(currency).ok_or_else(|| AppError::invalid("Choose a currency from the list"))
-}
-
-impl Party {
-    fn cleaned(self) -> Result<Self> {
-        let party = Self {
-            name: text(&self.name, "Name", 150)?, address: text(&self.address, "Address", 500)?,
-            email: text(&self.email, "Email", 200)?, tax_id: text(&self.tax_id, "Tax number", 60)?,
-        };
-        if party.name.is_empty() {
-            return Err(AppError::invalid("Enter a name"));
-        }
-        if !party.email.is_empty() && !party.email.contains('@') {
-            return Err(AppError::invalid("Enter a valid email address"));
-        }
-        Ok(party)
-    }
 }
 
 impl Business {
@@ -329,8 +266,8 @@ impl InvoiceInput {
         let decimals = currency_decimals(currency)?;
         invoice.client_id = self.client_id;
         invoice.currency = currency.clone();
-        invoice.date = date_or(&self.date, "Invoice date", invoice.date)?;
-        invoice.due = date_or(&self.due, "Due date", invoice.date.plus_days(business.terms_days))?;
+        invoice.date = date(&self.date, "Invoice date")?.unwrap_or(invoice.date);
+        invoice.due = date(&self.due, "Due date")?.unwrap_or(invoice.date.plus_days(business.terms_days));
         if invoice.due < invoice.date {
             return Err(AppError::invalid("The due date is before the invoice date"));
         }
@@ -375,10 +312,6 @@ impl InvoiceInput {
     }
 }
 
-fn conflict(message: &str) -> AppError {
-    AppError::new(StatusCode::CONFLICT, message)
-}
-
 fn business_in(r: &Reader, config: &Config) -> Result<Business> {
     Ok(r.get(BUSINESS, ONLY)?.unwrap_or_else(|| Business::new(config)))
 }
@@ -392,7 +325,7 @@ fn load_printable(r: &Reader, config: &Config, invoice: Invoice) -> Result<Print
         return Ok(Printable { invoice, from: issued.from, to: issued.to, payment_details: issued.payment_details });
     }
     let business = business_in(r, config)?;
-    let client: Client = require(r.get(CLIENTS, invoice.client_id)?, "Client")?;
+    let client = clients::find(r, invoice.client_id)?;
     Ok(Printable { invoice, from: business.party, to: client.party, payment_details: business.payment_details })
 }
 
@@ -426,7 +359,7 @@ struct Row {
 
 /// Newest first.
 fn load_rows(r: &Reader, today: Date) -> Result<Vec<Row>> {
-    let clients: Vec<Client> = r.list(CLIENTS)?;
+    let clients = clients::all(r)?;
     let name = |i: &Invoice| match &i.issued {
         Some(issued) => issued.to.name.clone(),
         None => clients.iter().find(|c| c.id == i.client_id).map_or_else(String::new, |c| c.party.name.clone()),
@@ -452,26 +385,37 @@ async fn get_one(State(app): State<App>, user: User, Path(id): Path<u64>) -> Res
     app.db.read(|r| row(r, &app.config, require(r.get(INVOICES, id)?, "Invoice")?)).map(Json)
 }
 
-async fn create(State(app): State<App>, user: User, Json(body): Json<InvoiceInput>) -> Result<Json<Invoice>> {
-    user.need(Role::Editor)?;
-    let today = Date::today(&app.config);
-    app.db.write(|w| {
-        let business = business_for_write(w, &app.config)?;
-        let mut invoice = Invoice {
-            id: 0, created: now_ms(), client_id: 0, status: Status::Draft, date: today, due: today,
-            currency: String::new(), tax_name: String::new(), tax_rate: 0, notes: String::new(),
-            lines: vec![], payments: vec![], issued: None,
-        };
-        body.apply(&mut invoice, &business)?;
-        check_client(w, invoice.client_id)?;
-        invoice.id = w.next_id(INVOICES)?;
-        w.put(INVOICES, invoice.id, &invoice)?;
-        Ok(Json(invoice))
-    })
+/// Saves a new draft. The CRM uses it too, to turn a won deal into an invoice.
+pub fn add_draft(w: &Writer, config: &Config, input: &InvoiceInput) -> Result<Invoice> {
+    let today = Date::today(config);
+    let mut invoice = Invoice {
+        id: 0, created: now_ms(), client_id: 0, status: Status::Draft, date: today, due: today,
+        currency: String::new(), tax_name: String::new(), tax_rate: 0, notes: String::new(),
+        lines: vec![], payments: vec![], issued: None,
+    };
+    input.apply(&mut invoice, &business_for_write(w, config)?)?;
+    clients::chosen(w, invoice.client_id)?;
+    invoice.id = w.next_id(INVOICES)?;
+    w.put(INVOICES, invoice.id, &invoice)?;
+    Ok(invoice)
 }
 
-fn check_client(w: &Writer, id: u64) -> Result<Client> {
-    w.get(CLIENTS, id)?.ok_or_else(|| AppError::invalid("Choose a client"))
+/// The invoice's status, or nothing if it was a draft that has been deleted.
+pub fn status_for_write(w: &Writer, id: u64) -> Result<Option<Status>> {
+    Ok(w.get::<Invoice>(INVOICES, id)?.map(|i| i.status))
+}
+
+pub fn has_client(w: &Writer, client: u64) -> Result<bool> {
+    Ok(w.list::<Invoice>(INVOICES)?.iter().any(|i| i.client_id == client))
+}
+
+pub fn default_currency(r: &Reader, config: &Config) -> Result<String> {
+    Ok(business_in(r, config)?.currency)
+}
+
+async fn create(State(app): State<App>, user: User, Json(body): Json<InvoiceInput>) -> Result<Json<Invoice>> {
+    user.need(Role::Editor)?;
+    app.db.write(|w| add_draft(w, &app.config, &body)).map(Json)
 }
 
 /// Loads an invoice, changes it and saves it, all as one step.
@@ -488,7 +432,7 @@ fn need_draft(invoice: &Invoice) -> Result<()> {
     if invoice.status == Status::Draft {
         return Ok(());
     }
-    Err(conflict("An issued invoice can't be changed. Void it and make a new one"))
+    Err(AppError::conflict("An issued invoice can't be changed. Void it and make a new one"))
 }
 
 async fn update(State(app): State<App>, user: User, Path(id): Path<u64>, Json(body): Json<InvoiceInput>) -> Result<Json<Invoice>> {
@@ -496,7 +440,7 @@ async fn update(State(app): State<App>, user: User, Path(id): Path<u64>, Json(bo
     change(&app, id, |w, invoice| {
         need_draft(invoice)?;
         body.apply(invoice, &business_for_write(w, &app.config)?)?;
-        check_client(w, invoice.client_id).map(|_| ())
+        clients::chosen(w, invoice.client_id).map(|_| ())
     })
 }
 
@@ -519,7 +463,7 @@ async fn issue(State(app): State<App>, user: User, Path(id): Path<u64>) -> Resul
     let token = random_token()?;
     change(&app, id, |w, invoice| {
         if invoice.status != Status::Draft {
-            return Err(conflict("This invoice is already issued"));
+            return Err(AppError::conflict("This invoice is already issued"));
         }
         if invoice.totals().total <= 0 {
             return Err(AppError::invalid("The total must be above zero before it can be issued"));
@@ -528,13 +472,13 @@ async fn issue(State(app): State<App>, user: User, Path(id): Path<u64>) -> Resul
         let number = business.number();
         if number_is_used(w, &number)? {
             let message = format!("{number} is already used. An admin can change the next number in the invoice settings");
-            return Err(conflict(&message));
+            return Err(AppError::conflict(message));
         }
         business.next_number += 1;
         w.put(BUSINESS, ONLY, &business)?;
         invoice.status = Status::Issued;
         invoice.issued = Some(Issued {
-            number, token, to: check_client(w, invoice.client_id)?.party,
+            number, token, to: clients::chosen(w, invoice.client_id)?.party,
             from: business.party, payment_details: business.payment_details,
         });
         Ok(())
@@ -545,10 +489,10 @@ async fn void(State(app): State<App>, user: User, Path(id): Path<u64>) -> Result
     user.need(Role::Editor)?;
     change(&app, id, |_, invoice| {
         if invoice.status != Status::Issued {
-            return Err(conflict("Only an issued invoice can be voided"));
+            return Err(AppError::conflict("Only an issued invoice can be voided"));
         }
         if !invoice.payments.is_empty() {
-            return Err(conflict("Remove its payments first"));
+            return Err(AppError::conflict("Remove its payments first"));
         }
         invoice.status = Status::Void;
         Ok(())
@@ -561,14 +505,14 @@ async fn add_payment(
     user.need(Role::Editor)?;
     change(&app, id, |_, invoice| {
         if invoice.status != Status::Issued {
-            return Err(conflict("Only an issued invoice can be paid"));
+            return Err(AppError::conflict("Only an issued invoice can be paid"));
         }
         let amount = amount(&body.amount, "Amount", currency_decimals(&invoice.currency)?)?;
         let due = invoice.totals().due;
         if amount <= 0 || amount > due {
             return Err(AppError::invalid(format!("Amount must be above zero and at most {}", money::show(due, &invoice.currency))));
         }
-        let date = date_or(&body.date, "Payment date", Date::today(&app.config))?;
+        let date = date(&body.date, "Payment date")?.unwrap_or(Date::today(&app.config));
         let id = invoice.payments.iter().map(|p| p.id).max().unwrap_or(0) + 1;
         invoice.payments.push(Payment { id, date, amount, note: text(&body.note, "Note", 200)? });
         Ok(())
@@ -584,47 +528,6 @@ async fn remove_payment(State(app): State<App>, user: User, Path((id, payment)):
     })
 }
 
-async fn list_clients(State(app): State<App>, user: User) -> Result<Json<Vec<Client>>> {
-    user.need(Role::Editor)?;
-    let mut clients: Vec<Client> = app.db.read(|r| r.list(CLIENTS))?;
-    clients.sort_by_key(|c| c.party.name.to_lowercase());
-    Ok(Json(clients))
-}
-
-async fn create_client(State(app): State<App>, user: User, Json(body): Json<Party>) -> Result<Json<Client>> {
-    user.need(Role::Editor)?;
-    let party = body.cleaned()?;
-    app.db.write(|w| {
-        let client = Client { id: w.next_id(CLIENTS)?, created: now_ms(), party };
-        w.put(CLIENTS, client.id, &client)?;
-        Ok(Json(client))
-    })
-}
-
-async fn update_client(State(app): State<App>, user: User, Path(id): Path<u64>, Json(body): Json<Party>) -> Result<Json<Client>> {
-    user.need(Role::Editor)?;
-    let party = body.cleaned()?;
-    app.db.write(|w| {
-        let mut client: Client = require(w.get(CLIENTS, id)?, "Client")?;
-        client.party = party;
-        w.put(CLIENTS, id, &client)?;
-        Ok(Json(client))
-    })
-}
-
-async fn remove_client(State(app): State<App>, user: User, Path(id): Path<u64>) -> Result<Json<Value>> {
-    user.need(Role::Editor)?;
-    app.db.write(|w| {
-        if w.list::<Invoice>(INVOICES)?.iter().any(|i| i.client_id == id) {
-            return Err(conflict("This client has invoices, so it can't be deleted"));
-        }
-        if !w.delete(CLIENTS, id)? {
-            return Err(AppError::not_found("Client"));
-        }
-        Ok(Json(json!({ "ok": true })))
-    })
-}
-
 async fn get_business(State(app): State<App>, user: User) -> Result<Json<Business>> {
     user.need(Role::Editor)?;
     app.db.read(|r| business_in(r, &app.config)).map(Json)
@@ -636,7 +539,7 @@ async fn save_business(State(app): State<App>, user: User, Json(body): Json<Busi
     app.db.write(|w| {
         // Someone may have issued an invoice since this form was opened.
         if number_is_used(w, &business.number())? {
-            return Err(conflict(&format!("{} is already used. Choose a higher next number", business.number())));
+            return Err(AppError::conflict(format!("{} is already used. Choose a higher next number", business.number())));
         }
         w.put(BUSINESS, ONLY, &business)
     })?;
@@ -651,8 +554,6 @@ pub fn routes() -> Router<App> {
         .route("/api/invoices/{id}/void", post(void))
         .route("/api/invoices/{id}/payments", post(add_payment))
         .route("/api/invoices/{id}/payments/{payment}", delete(remove_payment))
-        .route("/api/clients", get(list_clients).post(create_client))
-        .route("/api/clients/{id}", put(update_client).delete(remove_client))
         .route("/api/invoice-settings", get(get_business).put(save_business))
         .merge(pages::routes())
 }

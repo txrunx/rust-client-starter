@@ -16,6 +16,8 @@ pub struct Config {
     pub uptime: Uptime,
     #[serde(default)]
     pub changes: Changes,
+    #[serde(default)]
+    pub crm: Crm,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -88,11 +90,35 @@ pub struct Apps {
     pub uptime: bool,
     pub changes: bool,
     pub invoices: bool,
+    pub crm: bool,
+}
+
+impl Apps {
+    pub fn use_clients(&self) -> bool {
+        let users = [
+            self.crm,
+            self.invoices,
+        ];
+        users.contains(&true)
+    }
+
+    pub fn use_alerts(&self) -> bool {
+        let users = [
+            self.uptime,
+            self.changes,
+        ];
+        users.contains(&true)
+    }
 }
 
 impl Default for Apps {
     fn default() -> Self {
-        Self { uptime: true, changes: true, invoices: true }
+        Self {
+            uptime: true,
+            changes: true,
+            invoices: true,
+            crm: true,
+        }
     }
 }
 
@@ -109,6 +135,12 @@ impl Default for Uptime {
     }
 }
 
+impl Uptime {
+    fn check(&self) -> Result<(), String> {
+        if (1..=3650).contains(&self.keep_days) { Ok(()) } else { Err("uptime.keep_days must be between 1 and 3650".into()) }
+    }
+}
+
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Changes {
@@ -121,6 +153,34 @@ pub struct Changes {
 impl Default for Changes {
     fn default() -> Self {
         Self { keep_versions: 50, allow_private_addresses: false }
+    }
+}
+
+impl Changes {
+    fn check(&self) -> Result<(), String> {
+        if (2..=1000).contains(&self.keep_versions) { Ok(()) } else { Err("changes.keep_versions must be between 2 and 1000".into()) }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Crm {
+    /// The steps an open deal goes through, in order.
+    pub stages: Vec<String>,
+}
+
+impl Default for Crm {
+    fn default() -> Self {
+        Self { stages: ["New", "Contacted", "Proposal sent", "Negotiation"].map(String::from).into() }
+    }
+}
+
+impl Crm {
+    fn check(&self) -> Result<(), String> {
+        let stages = &self.stages;
+        let is_good = |(i, s): (usize, &String)| s.trim() == s && (1..=30).contains(&s.chars().count()) && !stages[..i].contains(s);
+        if (1..=8).contains(&stages.len()) && stages.iter().enumerate().all(is_good) { return Ok(()) }
+        Err("crm.stages must be 1 to 8 different names of at most 30 characters".into())
     }
 }
 
@@ -141,12 +201,9 @@ impl Config {
                 return Err(format!("colors.{key} must look like #2563eb, got {value:?}"));
             }
         }
-        if !(1..=3650).contains(&config.uptime.keep_days) {
-            return Err("uptime.keep_days must be between 1 and 3650".into());
-        }
-        if !(2..=1000).contains(&config.changes.keep_versions) {
-            return Err("changes.keep_versions must be between 2 and 1000".into());
-        }
+        config.uptime.check()?;
+        config.changes.check()?;
+        config.crm.check()?;
         Ok(config)
     }
 

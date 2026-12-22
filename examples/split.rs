@@ -1,0 +1,246 @@
+//! Makes a standalone project with only the chosen app, from the files in this repository:
+//!
+//!     cargo run --example split -- uptime ../rust-uptime-monitor
+//!
+//! Run it again to pass fixes on. It replaces the files it knows, so make
+//! client changes in a copy, not in a project this tool writes to.
+
+use std::collections::BTreeSet;
+use std::path::Path;
+use std::process::Command;
+
+struct Product {
+    /// Which folders of `src/apps` it has. The first one is the main one.
+    apps: &'static [&'static str],
+    title: &'static str,
+    intro: &'static str,
+}
+
+const PRODUCTS: [Product; 4] = [
+    Product { apps: &["uptime"], title: "Rust Uptime Monitor", intro: "Know when a website or server goes down, before the customers do. One small Rust program with a web dashboard, sign-in, alerts and a public status page." },
+    Product { apps: &["changes"], title: "Rust Page Tracker", intro: "Get told when a web page changes: prices, stock, job lists, rules or tenders. One small Rust program with a web dashboard, sign-in and alerts." },
+    Product { apps: &["invoices"], title: "Rust Invoicing", intro: "Clients, invoices, PDFs and payments in one small Rust program with a web dashboard and sign-in." },
+    Product { apps: &["crm", "invoices"], title: "Rust CRM", intro: "Contacts, deals, follow-ups and invoices in one small Rust program with a web dashboard and sign-in." },
+];
+
+const APPS: [&str; 4] = ["uptime", "changes", "crm", "invoices"];
+
+/// Parts that several apps share: the name, who uses it, and its files.
+const SHARED: [(&str, &[&str], &[&str]); 4] = [
+    ("alerts", &["uptime", "changes"], &["alerts", "jobs", "web"]),
+    ("public_web", &["changes"], &["public_web"]),
+    ("clock", &["uptime", "changes", "crm"], &["clock"]),
+    ("clients", &["crm", "invoices"], &["clients", "export", "input", "money"]),
+];
+
+/// Functions in shared files that are only there for some apps.
+const HELPERS: [(&str, &str, &[&str]); 14] = [
+    ("src/clock.rs", "pub fn duration(", &["uptime", "changes"]),
+    ("src/ui.rs", "pub fn checkbox(", &["uptime", "changes"]),
+    ("src/ui.rs", "pub fn textarea(", &["changes", "crm", "invoices"]),
+    ("src/ui.rs", "pub fn date(mut self)", &["crm", "invoices"]),
+    ("src/ui.rs", "pub fn number(mut self", &["uptime", "invoices"]),
+    ("src/apps/invoices/mod.rs", "pub use pages::link;", &["crm"]),
+    ("src/apps/invoices/mod.rs", "pub fn status_for_write(", &["crm"]),
+    ("src/apps/invoices/mod.rs", "pub fn default_currency(", &["crm"]),
+    ("src/apps/invoices/pages.rs", "pub fn link(", &["crm"]),
+    ("src/auth.rs", "pub fn editors(", &["crm"]),
+    ("src/auth.rs", "pub fn is_editor(", &["crm"]),
+    ("src/apps/mod.rs", "pub fn client_sections(", &["crm", "invoices"]),
+    ("src/apps/mod.rs", "pub fn release_client(", &["crm", "invoices"]),
+    ("src/apps/mod.rs", "pub fn tidy(", &["uptime"]),
+];
+
+/// Dependencies that only some apps need.
+const DEPENDENCIES: [(&str, &[&str]); 5] = [
+    ("scraper", &["changes"]), ("ego-tree", &["changes"]), ("similar", &["changes"]),
+    ("encoding_rs", &["changes", "invoices"]), ("pdf-writer", &["invoices"]),
+];
+
+fn indent(line: &str) -> usize {
+    line.len() - line.trim_start().len()
+}
+
+/// Removes the lines that match, and the whole block when such a line opens one.
+fn drop_lines(text: &str, matches: impl Fn(&str) -> bool) -> String {
+    let mut out: Vec<&str> = Vec::new();
+    let mut closing: Option<usize> = None;
+    for line in text.lines() {
+        if let Some(depth) = closing {
+            if indent(line) == depth && line.trim_start().starts_with('}') {
+                closing = None;
+            }
+            continue;
+        }
+        if matches(line) {
+            // Comments and attributes right above belong to it.
+            while out.last().is_some_and(|l| l.trim_start().starts_with("///") || l.trim_start().starts_with("#[")) {
+                out.pop();
+            }
+            if line.trim_end().ends_with('{') {
+                closing = Some(indent(line));
+            }
+            continue;
+        }
+        // Don't leave two empty lines, or one right after an opening brace.
+        if line.is_empty() && out.last().is_none_or(|l| l.is_empty() || l.ends_with('{')) {
+            continue;
+        }
+        out.push(line);
+    }
+    out.join("\n") + "\n"
+}
+
+/// Takes one part of a list like `{alerts, clients, App}` out.
+fn drop_import(text: &str, name: &str) -> String {
+    text.lines().map(|l| if l.starts_with("use crate::{") { l.replace(&format!("{name}, "), "") } else { l.to_owned() } + "\n").collect()
+}
+
+fn mentions(line: &str, name: &str) -> bool {
+    let line = line.trim_start();
+    let type_name = name[..1].to_uppercase() + &name[1..];
+    let starts = [
+        format!("pub mod {name};"), format!("mod {name};"), format!("pub {name}: "), format!("{name}: "), format!("self.{name},"),
+        format!("config.{name}."), format!("{name}::"), format!("pub fn use_{name}("), format!("pub struct {type_name} {{"),
+        format!("impl {type_name} {{"), format!("impl Default for {type_name} {{"), format!("{name} = "),
+    ];
+    starts.iter().any(|s| line.starts_with(s))
+        || line.contains(&format!("({name}::")) || line.contains(&format!(" {name}::"))
+        || line.contains(&format!(".apps.{name} {{")) || line.contains(&format!(".apps.use_{name}() {{"))
+}
+
+/// Removes a `[section]` from a settings file.
+fn drop_section(text: &str, name: &str) -> String {
+    let head = format!("[{name}]");
+    let kept: Vec<&str> = text.split("\n\n").filter(|part| !part.trim_start().starts_with(&head)).collect();
+    kept.join("\n\n").trim_end().to_owned() + "\n"
+}
+
+/// The text of one `## heading` in a guide, heading included.
+fn section<'a>(guide: &'a str, heading: &str) -> &'a str {
+    let start = guide.find(&format!("## {heading}\n")).unwrap_or_else(|| panic!("the guide has no section {heading:?}"));
+    let end = guide[start + 3..].find("\n## ").map_or(guide.len(), |i| start + 3 + i);
+    guide[start..end].trim_end()
+}
+
+fn readme(product: &Product) -> String {
+    let guide = std::fs::read_to_string("README.md").unwrap();
+    let mut out = format!("# {}\n\n{}\n", product.title, product.intro);
+    for app in product.apps {
+        let own = std::fs::read_to_string(format!("src/apps/{app}/README.md")).unwrap();
+        if product.apps.len() > 1 && *app != product.apps[0] {
+            out += &format!("\n# Included: {app}\n");
+        }
+        out += &format!("\n{}\n", own.trim_end());
+    }
+    for heading in ["Run it on Windows", "Run it on Linux", "Set it up for a client", "Test it"] {
+        out += &format!("\n{}\n", section(&guide, heading));
+    }
+    out + "\n## More apps\n\nThis project is made from [rust-client-starter](https://github.com/txrunx/rust-client-starter), which has all apps together in one dashboard.\n"
+}
+
+fn git_files(folder: &Path) -> Vec<String> {
+    let out = Command::new("git").arg("-C").arg(folder).args(["ls-files", "--cached", "--others", "--exclude-standard"]).output().unwrap();
+    String::from_utf8(out.stdout).unwrap().lines().map(str::to_owned).collect()
+}
+
+fn main() {
+    let arguments: Vec<String> = std::env::args().skip(1).collect();
+    let [name, target] = arguments.as_slice() else { panic!("usage: split <app> <folder>") };
+    let product = PRODUCTS.iter().find(|p| p.apps[0] == name).expect("no such app");
+    let target = Path::new(target);
+    let used = |users: &[&str]| users.iter().any(|u| product.apps.contains(u));
+
+    let mut gone: Vec<&str> = APPS.into_iter().filter(|a| !product.apps.contains(a)).collect();
+    let mut skip: BTreeSet<String> = ["ROADMAP.md", "README.md", "examples/split.rs"].map(String::from).into();
+    for (name, users, files) in SHARED {
+        if !used(users) {
+            gone.push(name);
+            skip.extend(files.iter().map(|f| format!("src/{f}.rs")));
+        }
+    }
+    let modules: Vec<&str> = SHARED.iter().filter(|s| !used(s.1)).flat_map(|s| s.2.iter().copied()).collect();
+    let has_jobs = used(&["uptime", "changes"]);
+    let own_guides = product.apps.iter().map(|a| std::fs::read_to_string(format!("src/apps/{a}/README.md")).unwrap()).collect::<String>();
+
+    // Only a repository, or a new folder, is written to; its old files go first.
+    if target.exists() {
+        assert!(target.join(".git").exists(), "{} exists and is not a repository", target.display());
+        for file in git_files(target) {
+            let _ = std::fs::remove_file(target.join(file));
+        }
+    }
+    for file in git_files(Path::new(".")) {
+        let is_gone_app = APPS.iter().any(|a| gone.contains(a) && file.starts_with(&format!("src/apps/{a}/")));
+        let is_other_picture = file.starts_with("docs/") && !own_guides.contains(&file);
+        if skip.contains(&file) || is_gone_app || is_other_picture || file.ends_with("README.md") {
+            continue;
+        }
+        let to = target.join(&file);
+        std::fs::create_dir_all(to.parent().unwrap()).unwrap();
+        let Ok(mut text) = std::fs::read_to_string(&file) else {
+            std::fs::copy(&file, &to).unwrap();
+            continue;
+        };
+        for (_, start, _) in HELPERS.iter().filter(|(at, _, users)| *at == file && !used(users)) {
+            text = drop_lines(&text, |l| l.trim_start().starts_with(start));
+        }
+        match file.as_str() {
+            "src/apps/mod.rs" | "src/config.rs" => {
+                for name in &gone {
+                    text = drop_import(&drop_lines(&text, |l| mentions(l, name)), name);
+                }
+                if !has_jobs {
+                    let unused = ["pub struct Running", "impl Running", "pub fn create_tables(", "pub fn start_jobs("];
+                    text = drop_lines(&text, |l| unused.iter().any(|u| l.starts_with(u)));
+                }
+                // Parameters that only a missing app needed.
+                if !product.apps.contains(&"changes") {
+                    text = text.replace("pub fn new(config: &Config)", "pub fn new(_: &Config)");
+                }
+                if !product.apps.contains(&"crm") {
+                    text = text.replace("app: &App, user: &User, client", "app: &App, _: &User, client");
+                }
+            }
+            "src/main.rs" => {
+                for name in &modules {
+                    text = drop_lines(&text, |l| l == format!("mod {name};"));
+                }
+                if !product.apps.contains(&"uptime") {
+                    text = text.replace(".and_then(|_| apps::tidy(&app))", "");
+                }
+                if !has_jobs {
+                    let unused = ["pub apps: apps::Running,", "let apps = apps::", "apps,", "apps::start_jobs(app);", "pub http: ", "http: web::"];
+                    text = text.replace("auth::create_tables(w)?;\n        apps::create_tables(w)\n", "auth::create_tables(w)\n");
+                    text = drop_lines(&text, |l| unused.iter().any(|u| l.trim_start().starts_with(u)));
+                    text = text.replace("/// Starts each app's own jobs, and tidies up every hour.", "/// Tidies up every hour.");
+                }
+            }
+            "client.toml" => {
+                for name in &gone {
+                    text = drop_lines(&drop_section(&text, name), |l| l.starts_with(&format!("{name} = ")));
+                }
+            }
+            "Cargo.toml" => {
+                let package = product.title.to_lowercase().replace(' ', "-");
+                text = text.replace("name = \"client-starter\"", &format!("name = \"{package}\""));
+                let about = text.lines().find(|l| l.starts_with("description = ")).unwrap().to_owned();
+                text = text.replace(&about, &format!("description = {:?}", product.intro));
+                for (name, _) in DEPENDENCIES.iter().filter(|d| !used(d.1)) {
+                    text = drop_lines(&text, |l| l.starts_with(&format!("{name} = ")));
+                }
+                if !has_jobs {
+                    let line = text.lines().find(|l| l.starts_with("reqwest = ")).unwrap().to_owned();
+                    text = drop_lines(&text, |l| l == line).replace("# Small build folder", &format!("[dev-dependencies]\n{line}\n\n# Small build folder"));
+                }
+            }
+            _ => {}
+        }
+        std::fs::write(to, text).unwrap();
+    }
+    std::fs::write(target.join("README.md"), readme(product)).unwrap();
+    // The compiler knows best which imports are left over.
+    let fix = Command::new("cargo").args(["fix", "--quiet", "--allow-no-vcs", "--allow-dirty", "--tests"]).current_dir(target).status().unwrap();
+    assert!(fix.success(), "the new project doesn't compile");
+    println!("{} is in {}", product.title, target.display());
+}

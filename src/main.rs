@@ -1,11 +1,17 @@
 mod alerts;
 mod apps;
 mod auth;
+mod clients;
+mod clock;
 mod config;
 mod date;
 mod db;
 mod error;
+mod export;
+mod input;
 mod jobs;
+mod money;
+mod public_web;
 #[cfg(test)]
 mod tests;
 mod ui;
@@ -33,8 +39,7 @@ pub struct Inner {
     pub dummy_hash: String,
     /// For sending alerts and for checks that only report success or failure.
     pub http: reqwest::Client,
-    pub uptime: Arc<jobs::Jobs>,
-    pub changes: apps::changes::Engine,
+    pub apps: apps::Running,
 }
 
 pub type App = Arc<Inner>;
@@ -47,11 +52,10 @@ pub fn build_app(config: Config, logo: Option<Logo>) -> Result<App, String> {
     let db = db::Db::open(&config.server.data_file)?;
     db.write(|w| {
         auth::create_tables(w)?;
-        apps::uptime::create_tables(w)?;
-        apps::changes::create_tables(w)
+        apps::create_tables(w)
     })
     .map_err(|e| e.message)?;
-    let changes = apps::changes::Engine::new(&config)?;
+    let apps = apps::Running::new(&config)?;
     Ok(Arc::new(Inner {
         config,
         logo,
@@ -60,28 +64,17 @@ pub fn build_app(config: Config, logo: Option<Logo>) -> Result<App, String> {
         hash_slots: Semaphore::new(4),
         dummy_hash: auth::dummy_hash(),
         http: web::open_client()?,
-        uptime: jobs::Jobs::new(32),
-        changes,
+        apps,
     }))
 }
 
 pub fn router(app: App) -> Router {
-    let mut router = Router::new()
+    Router::new()
         .route("/logo", get(logo))
         .route("/theme.css", get(ui::theme))
         .route("/assets/app.css", get(stylesheet))
         .merge(auth::routes())
-        .merge(alerts::routes());
-    if app.config.apps.uptime {
-        router = router.merge(apps::uptime::routes(&app.config));
-    }
-    if app.config.apps.changes {
-        router = router.merge(apps::changes::routes());
-    }
-    if app.config.apps.invoices {
-        router = router.merge(apps::invoices::routes());
-    }
-    router
+        .merge(apps::routes(&app.config))
         .layer(axum::middleware::from_fn(refuse_other_sites))
         .layer(axum::middleware::map_response(security_headers))
         .with_state(app)
@@ -141,21 +134,15 @@ async fn security_headers(mut response: Response) -> Response {
     response
 }
 
-/// Background jobs: checks every second for due monitors, tidies up every hour.
+/// Starts each app's own jobs, and tidies up every hour.
 pub fn start_jobs(app: &App) {
-    if app.config.apps.uptime {
-        tokio::spawn(apps::uptime::run_scheduler(app.clone()));
-    }
-    if app.config.apps.changes {
-        tokio::spawn(apps::changes::run_scheduler(app.clone()));
-    }
+    apps::start_jobs(app);
     let app = app.clone();
     tokio::spawn(async move {
         let mut hourly = tokio::time::interval(Duration::from_secs(3600));
         loop {
             hourly.tick().await;
-            let result = auth::remove_expired_sessions(&app).and_then(|_| apps::uptime::remove_old_checks(&app));
-            if let Err(e) = result {
+            if let Err(e) = auth::remove_expired_sessions(&app).and_then(|_| apps::tidy(&app)) {
                 eprintln!("hourly cleanup failed: {}", e.message);
             }
         }

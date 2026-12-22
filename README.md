@@ -1,23 +1,27 @@
 # Rust Client Starter
 
-A ready-made client dashboard written in Rust. Change one settings file and you have a branded site with sign-in, roles, an uptime monitor, a page change tracker and invoicing.
+A ready-made client dashboard written in Rust. Change one settings file and you have a branded site with sign-in, roles and the apps you switch on.
 
-![The uptime page](docs/uptime.jpg)
+![Deals on a board](docs/crm.jpg)
 
-## What's included
+## The apps
+
+Each one works in this dashboard, and also has its own repository with only that app.
+
+| App | What it does | Guide | On its own |
+|---|---|---|---|
+| CRM | People, deals on a board, notes, follow-ups | [Guide](src/apps/crm/README.md) | [rust-crm](https://github.com/txrunx/rust-crm) (with invoicing) |
+| Invoicing | Clients, invoices, PDFs, payments | [Guide](src/apps/invoices/README.md) | [rust-invoicing](https://github.com/txrunx/rust-invoicing) |
+| Uptime monitor | Website and port checks, outages, status page | [Guide](src/apps/uptime/README.md) | [rust-uptime-monitor](https://github.com/txrunx/rust-uptime-monitor) |
+| Page tracker | Shows and sends what changed on a web page | [Guide](src/apps/changes/README.md) | [rust-page-tracker](https://github.com/txrunx/rust-page-tracker) |
+
+## What they share
 
 - **Sign-in and roles:** viewer, editor and admin.
 - **Branding:** name, logo, colours and time zone, all in `client.toml`.
-- **Uptime monitor:** checks websites and ports on a schedule, keeps history, and lists outages. It is inspired by Uptime Kuma and written from scratch.
-- **Page change tracker:** reads web pages on a schedule, keeps versions and shows what changed. It can watch one part of a page, ignore noisy lines, and alert only on certain words. It is inspired by changedetection.io and written from scratch.
-- **Invoicing:** clients, drafts, numbered invoices, tax, discounts, PDFs, part payments, overdue status, a private link for each client and a spreadsheet export. Issued invoices are frozen: they can be paid or voided, never edited. It is inspired by Invoice Ninja and written from scratch.
+- **Clients:** one list for the CRM and invoicing.
 - **Alerts:** one setting for all apps. Slack, Discord or any JSON webhook.
-- **Public status page** at `/status`. It never shows addresses or error details.
 - **JSON API** under `/api` for everything the pages do.
-
-![A price change found by the tracker](docs/changes.jpg)
-
-![Invoices with their status and what is owed](docs/invoices.jpg)
 
 It is one program with one database file. The pages are HTML and CSS made by Rust, with no JavaScript.
 
@@ -45,26 +49,22 @@ RUSTUP_TOOLCHAIN=stable cargo run --release
 2. Edit `client.toml`: name, colours, time zone, and which apps are on.
 3. Replace `branding/logo.svg`.
 4. Start it and create the admin account **before** the site is reachable from the internet. Until then, the first visitor could create it.
-5. If invoicing is on, fill in **Invoices → Settings** (business details, currency, tax, numbering) before issuing the first invoice.
-6. Put it behind a web server that provides HTTPS, pass on the original `Host` header, and set `secure_cookies = true`.
+5. Put it behind a web server that provides HTTPS, pass on the original `Host` header, and set `secure_cookies = true`.
 
 Back up the `data` folder while the program is stopped. It holds everything.
 
-## Know the limits
-
-- The change tracker reads the page as the server sends it. Pages that JavaScript builds in the browser, or that need a sign-in, can't be tracked yet.
-- The change tracker refuses addresses inside your own network unless you set `allow_private_addresses = true`. The uptime monitor can reach them, but it only reports whether a check passed. Give the editor role only to people you trust.
-- Invoicing records payments, but it doesn't take card payments or send emails.
-- Each invoice has one tax rate. It isn't certified accounting software and doesn't create the electronic invoices some countries require, so check local rules with an accountant.
-- PDFs cover Western European letters. For others, such as Hindi, Arabic or Polish, print the invoice page from the browser and save it as a PDF.
-
 ## Add another app
 
-1. Create a folder in `src/apps`, using `invoices`, `changes` or `uptime` as the example.
-2. Add its switch to `Apps` in `src/config.rs`.
-3. Add its menu entries in `src/apps/mod.rs` and its routes, tables and jobs in `src/main.rs`.
+1. Create a folder in `src/apps`, using one of the others as the example.
+2. Add its switch and settings to `src/config.rs` and `client.toml`.
+3. Connect it in `src/apps/mod.rs`, the only file that knows all apps.
+4. Add it to `examples/split.rs` to give it its own repository too:
 
-Sign-in, roles, branding, forms, alerts and the database are shared. [ROADMAP.md](ROADMAP.md) lists what comes next.
+```powershell
+cargo run --example split -- crm ../rust-crm
+```
+
+[ROADMAP.md](ROADMAP.md) lists what comes next.
 
 ## Test it
 
@@ -72,4 +72,4 @@ Sign-in, roles, branding, forms, alerts and the database are shared. [ROADMAP.md
 cargo test
 ```
 
-The tests start the real server against a fake website and a fake webhook.
+The tests start the real server on a free port and use it like a browser would.

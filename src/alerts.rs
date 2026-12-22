@@ -2,7 +2,8 @@
 
 use crate::auth::{Role, User};
 use crate::error::{AppError, Result};
-use crate::ui::{checkbox, error_text, field, heading, select, time, Page, PageResult, Visitor};
+use crate::clock::time;
+use crate::ui::{checkbox, error_text, field, heading, select, Page, PageResult, Visitor};
 use crate::web::check_url;
 use crate::{now_ms, App};
 use axum::extract::State;
@@ -13,6 +14,8 @@ use maud::html;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::time::Duration;
+
+pub const MENU: (&str, &str, Role) = ("/alerts", "Alerts", Role::Admin);
 
 /// Stored under the names used before alerts were shared, so saved settings keep working.
 const ALERTS: &str = "uptime_alerts";
@@ -156,7 +159,7 @@ fn alerts_view(app: &App, user: &User, form: &Settings, error: &str) -> PageResu
     let (saved, last) = load(app)?;
     let formats = [("slack", "Slack"), ("discord", "Discord"), ("json", "Other (JSON webhook)")];
     let hint = "Slack, Discord or your automation tool gives you this. Treat it like a password.";
-    Ok(Page { title: "Alerts", current: "/alerts", refresh_secs: None }.show(app, user, html! {
+    Ok(Page { title: "Alerts", current: MENU.0, refresh_secs: None }.show(app, user, html! {
         (heading("Alerts", "Get a message when an app has news, like a site going down", html! {}))
         form method="post" class="card narrow" {
             (checkbox("Send alerts", "enabled", form.enabled))

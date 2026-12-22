@@ -1,7 +1,8 @@
 //! Change tracker pages. They call the same functions as the JSON API.
 
 use super::*;
-use crate::ui::{badge, confirm, duration, error_text, field, heading, select, stat, textarea, time, Page, PageResult, Visitor};
+use crate::clock::{duration, time};
+use crate::ui::{badge, confirm, error_text, field, heading, select, stat, textarea, Page, PageResult, Visitor};
 use axum::response::{IntoResponse, Redirect, Response};
 use axum::Form;
 use maud::{html, Markup};

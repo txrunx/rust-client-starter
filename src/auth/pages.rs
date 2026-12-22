@@ -8,8 +8,8 @@ use axum::Form;
 use maud::{html, Markup};
 
 const ROLES: [(&str, &str); 3] = [
-    ("viewer", "Viewer: can look, but not at invoices"),
-    ("editor", "Editor: can use every app, invoices included"),
+    ("viewer", "Viewer: can look at uptime and page changes"),
+    ("editor", "Editor: can use every app, clients and invoices included"),
     ("admin", "Admin: can do everything"),
 ];
 

@@ -3,7 +3,7 @@ name = "client-starter"
 version = "0.1.0"
 edition = "2021"
 publish = false
-description = "A customizable client dashboard starter in Rust, with an uptime monitor built in"
+description = "Ready-made client dashboard in Rust: uptime, page tracking, CRM and invoicing"
 
 [dependencies]
 argon2 = "0.6"

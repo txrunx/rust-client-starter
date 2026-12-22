@@ -1,15 +1,17 @@
 //! Invoicing pages. They call the same functions as the JSON API.
 
 use super::*;
-use crate::ui::{badge, bare, confirm, error_text, field, heading, select, stat, textarea, Page, PageResult, Visitor};
+use crate::clients::party_fields;
+use crate::input::{currency_select, select_id};
+use crate::export::{csv_file, Cell::{Plain, Text}};
+use crate::ui::{badge, bare, confirm, error_text, field, heading, stat, textarea, Page, PageResult, Visitor};
 use axum::extract::Query;
-use axum::http::{header, HeaderMap};
+use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Redirect, Response};
 use axum::Form;
 use maud::{html, Markup};
-use std::collections::BTreeMap;
 
-pub const MENU: [(&str, &str, Role); 2] = [("/invoices", "Invoices", Role::Editor), ("/clients", "Clients", Role::Editor)];
+pub const MENU: (&str, &str, Role) = ("/invoices", "Invoices", Role::Editor);
 const FILTERS: [(&str, &str); 5] = [("all", "All"), ("unpaid", "Unpaid"), ("overdue", "Overdue"), ("paid", "Paid"), ("draft", "Drafts")];
 const ROWS: usize = 4;
 
@@ -31,16 +33,6 @@ fn stage_badge(stage: Stage) -> Markup {
     badge(class, icon, stage.name())
 }
 
-/// Adds amounts per currency, one per line, because different currencies can't be summed.
-fn sums<'a>(amounts: impl Iterator<Item = (&'a str, i64)>) -> String {
-    let mut all: BTreeMap<&str, i64> = BTreeMap::new();
-    for (currency, amount) in amounts {
-        *all.entry(currency).or_default() += amount;
-    }
-    let shown: Vec<_> = all.iter().filter(|(_, v)| **v != 0).map(|(currency, v)| money::show(*v, currency)).collect();
-    if shown.is_empty() { "–".into() } else { shown.join("\n") }
-}
-
 #[derive(Deserialize)]
 struct Filter {
     #[serde(default)]
@@ -51,9 +43,9 @@ async fn list_page(State(app): State<App>, Visitor(user): Visitor, Query(filter)
     let Json(rows) = list(State(app.clone()), user.clone()).await?;
     let today = Date::today(&app.config);
     let open = || rows.iter().filter(|r| r.stage.is_open());
-    let unpaid = sums(open().map(|r| (r.invoice.currency.as_str(), r.totals.due)));
-    let overdue = sums(open().filter(|r| r.stage == Stage::Overdue).map(|r| (r.invoice.currency.as_str(), r.totals.due)));
-    let received = sums(rows.iter().flat_map(|r| {
+    let unpaid = money::sums(open().map(|r| (r.invoice.currency.as_str(), r.totals.due)));
+    let overdue = money::sums(open().filter(|r| r.stage == Stage::Overdue).map(|r| (r.invoice.currency.as_str(), r.totals.due)));
+    let received = money::sums(rows.iter().flat_map(|r| {
         r.invoice.payments.iter().filter(|p| p.date.same_month(today)).map(|p| (r.invoice.currency.as_str(), p.amount))
     }));
     let current = FILTERS.iter().find(|f| f.0 == filter.show).map_or("all", |f| f.0);
@@ -270,7 +262,7 @@ impl InvoiceInput {
 }
 
 fn invoice_form(app: &App, user: &User, form: &InvoiceInput, id: Option<u64>, empty_rows: usize, error: &str) -> PageResult {
-    let (clients, business) = app.db.read(|r| Ok((r.list::<Client>(CLIENTS)?, business_in(r, &app.config)?)))?;
+    let (clients, business) = app.db.read(|r| Ok((clients::options(r)?, business_in(r, &app.config)?)))?;
     let title = if id.is_some() { "Edit draft" } else { "New invoice" };
     if clients.is_empty() {
         return Ok(page(title, "/invoices").show(app, user, html! {
@@ -278,11 +270,6 @@ fn invoice_form(app: &App, user: &User, form: &InvoiceInput, id: Option<u64>, em
             div class="card empty" { h2 { "Add a client first" } br; a class="btn primary" href="/clients/new" { "Add a client" } }
         }));
     }
-    let mut options: Vec<(String, &str)> = clients.iter().map(|c| (c.id.to_string(), c.party.name.as_str())).collect();
-    options.sort_by_key(|o| o.1.to_lowercase());
-    options.insert(0, ("0".into(), "Choose…"));
-    let options: Vec<(&str, &str)> = options.iter().map(|(id, name)| (id.as_str(), *name)).collect();
-    let currencies: Vec<(&str, &str)> = money::CURRENCIES.iter().map(|c| (c.0, c.0)).collect();
     let back = id.map_or_else(|| "/invoices".into(), |id| format!("/invoices/{id}"));
     let due_hint = format!("Empty: {} days after the invoice date", business.terms_days);
     let tax_label = format!("{} rate (%)", business.tax_name);
@@ -293,8 +280,8 @@ fn invoice_form(app: &App, user: &User, form: &InvoiceInput, id: Option<u64>, em
             // Pressing Enter uses the first button, so this one must be Save.
             button class="unseen" tabindex="-1" aria-hidden="true" { "Save" }
             div class="pair" {
-                (select("Client", "client_id", &options, &form.client_id.to_string()))
-                (select("Currency", "currency", &currencies, if form.currency.is_empty() { &business.currency } else { &form.currency }))
+                (select_id("Client", "client_id", "Choose…", &clients, form.client_id))
+                (currency_select(if form.currency.is_empty() { &business.currency } else { &form.currency }))
                 (field("Invoice date", "date", &form.date).date().hint("Shown on the invoice"))
                 (field("Due date", "due", &form.due).date().optional().hint(&due_hint))
             }
@@ -319,9 +306,15 @@ fn invoice_form(app: &App, user: &User, form: &InvoiceInput, id: Option<u64>, em
     }))
 }
 
-async fn new_page(State(app): State<App>, Visitor(user): Visitor) -> PageResult {
+#[derive(Deserialize)]
+struct ForClient {
+    #[serde(default)]
+    client: u64,
+}
+
+async fn new_page(State(app): State<App>, Visitor(user): Visitor, Query(query): Query<ForClient>) -> PageResult {
     user.need(Role::Editor)?;
-    let form = InvoiceInput { date: Date::today(&app.config).iso(), ..InvoiceInput::default() };
+    let form = InvoiceInput { client_id: query.client, date: Date::today(&app.config).iso(), ..InvoiceInput::default() };
     invoice_form(&app, &user, &form, None, ROWS, "")
 }
 
@@ -445,107 +438,43 @@ async fn shared_pdf(State(app): State<App>, Path(token): Path<String>) -> PageRe
     pdf_file(&app, &find_by_token(&app, &token)?)
 }
 
-/// Quotes a value, and stops spreadsheets from running text that looks like a formula.
-fn csv(text: &str) -> String {
-    let guard = if text.starts_with(['=', '+', '-', '@', '\t', '\r']) { "'" } else { "" };
-    format!("\"{guard}{}\"", text.replace('"', "\"\""))
-}
-
 async fn export(State(app): State<App>, Visitor(user): Visitor) -> PageResult<Response> {
     let Json(rows) = list(State(app), user).await?;
-    // The first character tells Excel that the file is UTF-8.
-    let mut out = String::from("\u{feff}Number,Client,Status,Date,Due,Currency,Subtotal,Tax,Total,Paid,Owed\r\n");
-    for r in rows {
+    let titles = "Number,Client,Status,Date,Due,Currency,Subtotal,Tax,Total,Paid,Owed";
+    Ok(csv_file("invoices.csv", titles, rows.iter().map(|r| {
         let decimals = money::decimals(&r.invoice.currency).unwrap_or(2);
         let owed = if r.stage.is_open() { r.totals.due } else { 0 };
-        let amounts = [r.totals.subtotal, r.totals.tax, r.totals.total, r.totals.paid, owed].map(|v| money::plain(v, decimals)).join(",");
-        out += &format!("{},{},{},{},{},{},{amounts}\r\n", csv(r.invoice.number()), csv(&r.client_name), r.stage.name(),
-            r.invoice.date.iso(), r.invoice.due.iso(), r.invoice.currency);
-    }
-    Ok(([(header::CONTENT_TYPE, "text/csv; charset=utf-8"), (header::CONTENT_DISPOSITION, "attachment; filename=\"invoices.csv\"")], out).into_response())
+        let mut cells = vec![Text(r.invoice.number()), Text(&r.client_name)];
+        let known = [r.stage.name().into(), r.invoice.date.iso(), r.invoice.due.iso(), r.invoice.currency.clone()];
+        cells.extend(known.map(Plain));
+        cells.extend([r.totals.subtotal, r.totals.tax, r.totals.total, r.totals.paid, owed].map(|v| Plain(money::plain(v, decimals))));
+        cells
+    })))
 }
 
-async fn clients_page(State(app): State<App>, Visitor(user): Visitor) -> PageResult {
-    let Json(clients) = list_clients(State(app.clone()), user.clone()).await?;
-    Ok(page("Clients", "/clients").show(&app, &user, html! {
-        (heading("Clients", "People and companies you send invoices to", html! { a class="btn primary" href="/clients/new" { "Add client" } }))
-        div class="card scroll" {
-            @if clients.is_empty() { p class="muted" { "No clients yet." } }
-            @else { table {
-                thead { tr { th { "Name" } th { "Email" } th {} } }
-                tbody { @for c in &clients { tr {
-                    td { (c.party.name) } td { (c.party.email) }
-                    td { div class="row" {
-                        a class="btn" href={ "/clients/" (c.id) "/edit" } { "Edit" }
-                        a class="btn danger" href={ "/clients/" (c.id) "/delete" } { "Delete" }
-                    } }
-                } } }
-            } }
-        }
+/// This client's invoices, for the client page.
+pub fn client_section(app: &App, client: u64) -> Result<Markup> {
+    let rows = app.db.read(|r| load_rows(r, Date::today(&app.config)))?;
+    let rows: Vec<_> = rows.iter().filter(|r| r.invoice.client_id == client).collect();
+    Ok(html! { div class="card scroll" {
+        div class="row between" { h2 { "Invoices" } a class="btn" href={ "/invoices/new?client=" (client) } { "New invoice" } }
+        @if rows.is_empty() { p class="muted" { "None yet." } }
+        @else { table { tbody { @for r in rows { tr {
+            td { a href={ "/invoices/" (r.invoice.id) } { (r.invoice.number()) } }
+            td { (stage_badge(r.stage)) }
+            td { (r.invoice.date) }
+            td class="num" { (money::show(r.totals.total, &r.invoice.currency)) }
+        } } } } }
+    } })
+}
+
+/// A link to one invoice, or nothing if it no longer exists.
+pub fn link(app: &App, id: u64) -> Result<Option<Markup>> {
+    let invoice: Option<Invoice> = app.db.read(|r| r.get(INVOICES, id))?;
+    Ok(invoice.map(|i| html! {
+        a href={ "/invoices/" (id) } { @if i.issued.is_some() { (i.number()) } @else { "Draft invoice" } }
+        " " (stage_badge(i.stage(Date::today(&app.config))))
     }))
-}
-
-fn party_fields(party: &Party) -> Markup {
-    html! {
-        (field("Name", "name", &party.name))
-        (textarea("Address", "address", &party.address, "Optional"))
-        (field("Email", "email", &party.email).email().optional())
-        (field("Tax number", "tax_id", &party.tax_id).optional().hint("Optional, printed as typed, like \"VAT DE123456789\""))
-    }
-}
-
-fn client_form(app: &App, user: &User, party: &Party, title: &str, error: &str) -> Markup {
-    page(title, "/clients").show(app, user, html! {
-        (heading(title, "", html! {}))
-        form method="post" class="card narrow" {
-            (party_fields(party))
-            p class="muted small" { "Changes apply to drafts and new invoices. Issued invoices keep the old details." } br;
-            (error_text(error))
-            div class="row" { button class="btn primary" { "Save" } a class="btn" href="/clients" { "Cancel" } }
-        }
-    })
-}
-
-async fn new_client_page(State(app): State<App>, Visitor(user): Visitor) -> PageResult {
-    user.need(Role::Editor)?;
-    Ok(client_form(&app, &user, &Party::default(), "Add client", ""))
-}
-
-async fn new_client_send(State(app): State<App>, Visitor(user): Visitor, Form(party): Form<Party>) -> PageResult<Response> {
-    user.need(Role::Editor)?;
-    Ok(match create_client(State(app.clone()), user.clone(), Json(party.clone())).await {
-        Ok(_) => Redirect::to("/clients").into_response(),
-        Err(e) => (e.status, client_form(&app, &user, &party, "Add client", &e.message)).into_response(),
-    })
-}
-
-fn find_client(app: &App, id: u64) -> Result<Client> {
-    app.db.read(|r| require(r.get(CLIENTS, id)?, "Client"))
-}
-
-async fn edit_client_page(State(app): State<App>, Visitor(user): Visitor, Path(id): Path<u64>) -> PageResult {
-    user.need(Role::Editor)?;
-    Ok(client_form(&app, &user, &find_client(&app, id)?.party, "Edit client", ""))
-}
-
-async fn edit_client_send(State(app): State<App>, Visitor(user): Visitor, Path(id): Path<u64>, Form(party): Form<Party>) -> PageResult<Response> {
-    user.need(Role::Editor)?;
-    Ok(match update_client(State(app.clone()), user.clone(), Path(id), Json(party.clone())).await {
-        Ok(_) => Redirect::to("/clients").into_response(),
-        Err(e) => (e.status, client_form(&app, &user, &party, "Edit client", &e.message)).into_response(),
-    })
-}
-
-async fn delete_client_page(State(app): State<App>, Visitor(user): Visitor, Path(id): Path<u64>) -> PageResult {
-    user.need(Role::Editor)?;
-    let title = format!("Delete {}?", find_client(&app, id)?.party.name);
-    let text = "This can't be undone. A client with invoices can't be deleted.";
-    Ok(page("Delete client", "/clients").show(&app, &user, confirm(&title, text, "Delete", "/clients")))
-}
-
-async fn delete_client_send(State(app): State<App>, Visitor(user): Visitor, Path(id): Path<u64>) -> PageResult<Redirect> {
-    let _ = remove_client(State(app), user, Path(id)).await?;
-    Ok(Redirect::to("/clients"))
 }
 
 #[derive(Clone, Deserialize)]
@@ -586,7 +515,6 @@ impl SettingsForm {
 }
 
 fn settings_form(app: &App, user: &User, form: &SettingsForm, error: &str) -> Markup {
-    let currencies: Vec<(&str, &str)> = money::CURRENCIES.iter().map(|c| (c.0, c.0)).collect();
     let party = Party { name: form.name.clone(), address: form.address.clone(), email: form.email.clone(), tax_id: form.tax_id.clone() };
     page("Invoice settings", "/invoices").show(app, user, html! {
         (heading("Invoice settings", "Used on drafts and new invoices. Issued ones don't change.", html! {}))
@@ -596,7 +524,7 @@ fn settings_form(app: &App, user: &User, form: &SettingsForm, error: &str) -> Ma
             (textarea("How to pay you", "payment_details", &form.payment_details, "Bank account or other instructions, printed on every invoice"))
             h2 { "Defaults for new invoices" }
             div class="pair" {
-                (select("Currency", "currency", &currencies, &form.currency))
+                (currency_select(&form.currency))
                 (field("Days to pay", "terms_days", &form.terms_days).number(0, 365))
                 (field("Tax name", "tax_name", &form.tax_name).hint("Like VAT or GST"))
                 (field("Tax rate (%)", "tax_rate", &form.tax_rate).hint("0 for no tax"))
@@ -646,8 +574,4 @@ pub fn routes() -> Router<App> {
         .route("/invoices/{id}/pdf", get(pdf_page))
         .route("/i/{token}", get(shared_page))
         .route("/i/{token}/pdf", get(shared_pdf))
-        .route("/clients", get(clients_page))
-        .route("/clients/new", get(new_client_page).post(new_client_send))
-        .route("/clients/{id}/edit", get(edit_client_page).post(edit_client_send))
-        .route("/clients/{id}/delete", get(delete_client_page).post(delete_client_send))
 }
