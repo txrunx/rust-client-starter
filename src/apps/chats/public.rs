@@ -1,24 +1,11 @@
 //! The chat itself. No sign-in needed. Each visitor's chat has its own secret address.
 
 use super::*;
-use crate::ui::{bare, brand, error_text, PageResult};
+use crate::ui::{bare, brand, error_text, framed, PageResult};
 use crate::alerts;
 use axum::http::{header, StatusCode};
 use axum::response::{IntoResponse, Response};
 use maud::{html, Markup};
-
-/// Lets the websites from the settings show this page inside theirs.
-fn framed(app: &App, status: StatusCode, body: Markup) -> Response {
-    let sites = &app.config.chats.websites;
-    let mut response = (status, body).into_response();
-    if !sites.is_empty() {
-        let policy = format!("default-src 'none'; img-src 'self'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'self' {}", sites.join(" "));
-        if let Ok(policy) = policy.parse() {
-            response.headers_mut().insert(header::CONTENT_SECURITY_POLICY, policy);
-        }
-    }
-    response
-}
 
 fn not_open(app: &App) -> Response {
     let body = html! { div class="chat" { (brand(app)) div class="card" { h1 { "This chat isn't open" } br; p { "Please contact us another way." } } } };

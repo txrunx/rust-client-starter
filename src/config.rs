@@ -19,8 +19,6 @@ pub struct Config {
     #[serde(default)]
     pub news: News,
     #[serde(default)]
-    pub chats: Chats,
-    #[serde(default)]
     pub mail: Mail,
     #[serde(default)]
     pub crm: Crm,
@@ -84,6 +82,8 @@ pub struct Server {
     pub secure_cookies: bool,
     /// The address people type, like "https://example.com". Used in links that leave this site.
     pub site: String,
+    /// Other websites that may show the public chat pages inside their own.
+    pub websites: Vec<String>,
 }
 
 /// "https://example.com", without anything after the name.
@@ -97,11 +97,18 @@ impl Server {
         if self.site.is_empty() || is_site(&self.site) { return Ok(()) }
         Err("server.site must look like https://example.com, with nothing after the name".into())
     }
+
+    fn check_websites(&self) -> Result<(), String> {
+        match self.websites.iter().find(|w| !is_site(w)) {
+            Some(wrong) => Err(format!("server.websites: {wrong:?} must look like https://example.com, with nothing after the name")),
+            None => Ok(()),
+        }
+    }
 }
 
 impl Default for Server {
     fn default() -> Self {
-        Self { address: "127.0.0.1:8080".into(), data_file: "data/app.redb".into(), secure_cookies: false, site: String::new() }
+        Self { address: "127.0.0.1:8080".into(), data_file: "data/app.redb".into(), secure_cookies: false, site: String::new(), websites: vec![] }
     }
 }
 
@@ -115,6 +122,7 @@ pub struct Apps {
     pub surveys: bool,
     pub chats: bool,
     pub signing: bool,
+    pub inbox: bool,
     pub invoices: bool,
     pub crm: bool,
 }
@@ -134,6 +142,7 @@ impl Apps {
             self.changes,
             self.chats,
             self.signing,
+            self.inbox,
         ];
         users.contains(&true)
     }
@@ -149,6 +158,7 @@ impl Default for Apps {
             surveys: true,
             chats: true,
             signing: true,
+            inbox: true,
             invoices: true,
             crm: true,
         }
@@ -212,22 +222,6 @@ impl Default for News {
 impl News {
     fn check(&self) -> Result<(), String> {
         if (1..=1000).contains(&self.per_minute) { Ok(()) } else { Err("news.per_minute must be between 1 and 1000".into()) }
-    }
-}
-
-#[derive(Debug, Clone, Default, Deserialize)]
-#[serde(default, deny_unknown_fields)]
-pub struct Chats {
-    /// Websites that may show a chat form inside their own pages.
-    pub websites: Vec<String>,
-}
-
-impl Chats {
-    fn check(&self) -> Result<(), String> {
-        match self.websites.iter().find(|w| !is_site(w)) {
-            Some(wrong) => Err(format!("chats.websites: {wrong:?} must look like https://example.com, with nothing after the name")),
-            None => Ok(()),
-        }
     }
 }
 
@@ -310,7 +304,7 @@ impl Config {
         config.changes.check()?;
         config.server.check()?;
         config.news.check()?;
-        config.chats.check()?;
+        config.server.check_websites()?;
         config.mail.check()?;
         config.crm.check()?;
         Ok(config)

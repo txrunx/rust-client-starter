@@ -16,6 +16,7 @@ address = "127.0.0.1:8080"     # this computer only
 data_file = "data/app.redb"
 secure_cookies = false         # set to true when served over HTTPS
 site = ""                      # the public address, like "https://example.com"
+websites = []                  # sites that may show a chat inside their pages, like ["https://example.com"]
 
 [apps]
 uptime = true
@@ -25,6 +26,7 @@ news = true                    # newsletters and subscribers
 surveys = true                 # questions and answers
 chats = true                   # forms that ask one question at a time
 signing = true                 # PDFs that people sign online
+inbox = true                   # website chat that the team answers together
 crm = true                     # people, deals, notes and follow-ups
 invoices = true                # invoices and payments
 
@@ -39,9 +41,6 @@ allow_private_addresses = false # true lets editors track pages inside your netw
 [news]
 address = ""                   # your postal address, printed under every newsletter
 per_minute = 60                # stay below the limit of your mail provider
-
-[chats]
-websites = []                  # sites that may show a chat inside their pages, like ["https://example.com"]
 
 [mail]
 server = ""                    # like "smtp.example.com"

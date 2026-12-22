@@ -17,6 +17,7 @@ Each one works in this dashboard, and also has its own repository with only that
 | Surveys | Ratings, choices and written answers, with results | [Guide](src/apps/surveys/README.md) | [rust-surveys](https://github.com/txrunx/rust-surveys) |
 | Chat forms | One question at a time, with branches, for quotes and bookings | [Guide](src/apps/chats/README.md) | [rust-chat-forms](https://github.com/txrunx/rust-chat-forms) |
 | Signing | Send a PDF, collect signatures, keep the proof | [Guide](src/apps/signing/README.md) | [rust-document-signing](https://github.com/txrunx/rust-document-signing) |
+| Inbox | Website chat that the team answers together | [Guide](src/apps/inbox/README.md) | [rust-shared-inbox](https://github.com/txrunx/rust-shared-inbox) |
 | Uptime monitor | Website and port checks, outages, status page | [Guide](src/apps/uptime/README.md) | [rust-uptime-monitor](https://github.com/txrunx/rust-uptime-monitor) |
 | Page tracker | Shows and sends what changed on a web page | [Guide](src/apps/changes/README.md) | [rust-page-tracker](https://github.com/txrunx/rust-page-tracker) |
 

@@ -106,6 +106,15 @@ pub fn bare(app: &App, title: &str, refresh_secs: Option<u32>, body: Markup) -> 
     } }
 }
 
+/// A public page that shows a part of itself in a frame, and that the websites from the settings may show inside theirs.
+pub fn framed(app: &App, status: StatusCode, body: Markup) -> Response {
+    let policy = format!(
+        "default-src 'none'; img-src 'self'; style-src 'self'; frame-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'self' {}",
+        app.config.server.websites.join(" "),
+    );
+    (status, [(header::CONTENT_SECURITY_POLICY, policy)], body).into_response()
+}
+
 pub fn heading(title: &str, subtitle: &str, actions: Markup) -> Markup {
     html! { div class="head" {
         div { h1 { (title) } p class="muted" { (subtitle) } }

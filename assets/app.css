@@ -210,3 +210,8 @@ fieldset { border: 0; padding: 0; margin: 0 0 1rem; } legend { font-weight: 550;
 .people-rows { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: .5rem .6rem; margin-bottom: 1rem; } .people-rows input { margin: 0; }
 input[type="file"] { padding: .6rem; }
 .pre { white-space: pre-line; overflow-wrap: anywhere; }
+.log { height: 100vh; overflow-y: auto; display: flex; flex-direction: column-reverse; padding: .75rem; } .log .talk { width: 100%; margin: auto 0 0; }
+.talk .note { background: transparent; border-style: dashed; color: var(--muted); } .talk .by { max-width: none; padding: 0 .3rem; border: 0; background: none; color: var(--muted); font-size: .8rem; } .talk .by.right { align-self: flex-end; }
+.messages { display: block; width: 100%; height: 46vh; min-height: 220px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); margin-bottom: 1rem; }
+.inbox-tabs { flex-wrap: wrap; margin-bottom: 1rem; }
+.beside { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 1.25rem; align-items: start; } @media (max-width: 900px) { .beside { grid-template-columns: minmax(0, 1fr); } }

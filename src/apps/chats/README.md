@@ -14,7 +14,7 @@ It is inspired by Typebot and written from scratch.
 
 Set `site` under `[server]` in `client.toml` to the public address, so the link you copy is the right one.
 
-To show a chat inside a website, add that website to `websites` under `[chats]`, start the program again, and paste the code from the chat's page. The website needs `https`, and so does this program.
+To show a chat inside a website, add that website to `websites` under `[server]`, start the program again, and paste the code from the chat's page. The website needs `https`, and so does this program.
 
 ## Know the limits
 

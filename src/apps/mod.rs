@@ -4,6 +4,7 @@
 pub mod changes;
 pub mod chats;
 pub mod crm;
+pub mod inbox;
 pub mod invoices;
 pub mod links;
 pub mod news;
@@ -26,6 +27,7 @@ pub struct Running {
     pub links: links::Engine,
     pub news: news::Engine,
     pub signing: signing::Engine,
+    pub inbox: inbox::Engine,
 }
 
 impl Running {
@@ -36,6 +38,7 @@ impl Running {
             links: links::Engine::default(),
             news: news::Engine::new(config)?,
             signing: signing::Engine::new(config)?,
+            inbox: inbox::Engine::new(config)?,
         })
     }
 }
@@ -48,6 +51,7 @@ pub fn create_tables(w: &Writer) -> Result<()> {
     surveys::create_tables(w)?;
     chats::create_tables(w)?;
     signing::create_tables(w)?;
+    inbox::create_tables(w)?;
     Ok(())
 }
 
@@ -73,6 +77,9 @@ pub fn routes(config: &Config) -> Router<App> {
     }
     if config.apps.signing {
         router = router.merge(signing::routes());
+    }
+    if config.apps.inbox {
+        router = router.merge(inbox::routes());
     }
     if config.apps.crm {
         router = router.merge(crm::routes());
@@ -114,6 +121,9 @@ pub fn menu(config: &Config) -> Vec<(&'static str, &'static str, Role)> {
     if config.apps.signing {
         menu.push(signing::MENU);
     }
+    if config.apps.inbox {
+        menu.push(inbox::MENU);
+    }
     if config.apps.crm {
         menu.extend(crm::MENU);
     }
@@ -144,6 +154,9 @@ pub fn start_jobs(app: &App) {
     }
     if app.config.apps.signing {
         tokio::spawn(signing::send_mails(app.clone()));
+    }
+    if app.config.apps.inbox {
+        tokio::spawn(inbox::send_mails(app.clone()));
     }
 }
 

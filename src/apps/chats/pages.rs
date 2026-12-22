@@ -153,10 +153,10 @@ fn show_form(app: &App, headers: &HeaderMap, user: &User, id: u64, error: &str) 
                 dt { "Link" } dd { @if form.open { span class="copy" { (address) } } @else { "You get it when the chat is open" } }
             }
             @if form.open { details { summary { "Put it on a website" }
-                @if app.config.chats.websites.is_empty() {
-                    p class="muted" { "First add the website under " b { "[chats]" } " in client.toml and start the program again." }
+                @if app.config.server.websites.is_empty() {
+                    p class="muted" { "First add the website to " b { "websites" } " under [server] in client.toml and start the program again." }
                 } @else {
-                    p class="muted small" { "Paste this into the page. It works on " (app.config.chats.websites.join(", ")) }
+                    p class="muted small" { "Paste this into the page. It works on " (app.config.server.websites.join(", ")) }
                     p class="copy" { (on_site) }
                 }
             } }

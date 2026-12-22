@@ -167,8 +167,8 @@ async fn a_finished_chat_is_sent_on() {
 async fn only_named_websites_may_show_it() {
     let policy = |t: &Setup| t.s.request("", Method::GET, &t.link).send();
     let closed = policy(&Setup::new("").await).await.unwrap();
-    assert!(closed.headers()["content-security-policy"].to_str().unwrap().contains("frame-ancestors 'none'"));
-    let open = policy(&Setup::new("[chats]\nwebsites = [\"https://shop.example\"]").await).await.unwrap();
+    assert!(closed.headers()["content-security-policy"].to_str().unwrap().trim_end().ends_with("frame-ancestors 'self'"));
+    let open = policy(&Setup::new("[server]\nwebsites = [\"https://shop.example\"]").await).await.unwrap();
     assert!(open.headers()["content-security-policy"].to_str().unwrap().ends_with("frame-ancestors 'self' https://shop.example"));
 }
 

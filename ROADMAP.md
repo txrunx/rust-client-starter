@@ -21,12 +21,12 @@ Each of these also has its own repository, linked in the [README](README.md).
 | Formbricks † | Surveys by link, five kinds of questions, results, spreadsheet export |
 | Typebot † | Chats that ask one question at a time, branches, unfinished answers, alerts |
 | Documenso † | Send a PDF by email, collect signatures, signature page, declined and cancelled |
+| Chatwoot † | Website chat, shared inbox, saved answers, notes, answers by email |
 
 ## 1. Business systems
 
 | Inspired by | First version |
 |---|---|
-| Chatwoot † | Shared inbox and website chat |
 | Frappe HR † | Employees, leave, attendance |
 | InvenTree | Parts, stock, suppliers |
 | Paperless-ngx † | Upload, search and tag documents |
