@@ -87,11 +87,12 @@ impl Default for Server {
 pub struct Apps {
     pub uptime: bool,
     pub changes: bool,
+    pub invoices: bool,
 }
 
 impl Default for Apps {
     fn default() -> Self {
-        Self { uptime: true, changes: true }
+        Self { uptime: true, changes: true, invoices: true }
     }
 }
 

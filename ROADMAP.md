@@ -12,6 +12,7 @@ A first version covers the features named here, not everything the original does
 |---|---|
 | Uptime Kuma | Website and port checks, history, outages, alerts, public status page |
 | changedetection.io | Page versions, comparison, page parts, ignored lines, alerts |
+| Invoice Ninja † | Clients, invoices, PDF, part payments, client links, spreadsheet export |
 
 ## 1. Small apps that clients ask for
 
@@ -21,7 +22,6 @@ A first version covers the features named here, not everything the original does
 | Listmonk † | Contacts, lists, email campaigns |
 | Formbricks † | Surveys and results |
 | Typebot † | Chat-style forms |
-| Invoice Ninja † | Clients, invoices, PDF, payment status |
 | Documenso † | Send a PDF and collect signatures |
 
 ## 2. Business systems

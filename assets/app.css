@@ -118,6 +118,31 @@ summary { cursor: pointer; font-weight: 550; }
 .diff .gap { color: var(--muted); padding: .3rem .6rem; }
 details .diff { margin-top: .75rem; }
 
+.between { justify-content: space-between; margin-bottom: 1.25rem; }
+.grow { flex: 1 1 260px; width: auto !important; margin: 0 !important; }
+.inline { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 1rem; align-items: end; }
+.inline .btn { margin-bottom: 1rem; }
+.amounts .stat { font-size: 1.35rem; white-space: pre-line; }
+.invoice-list td:not(:nth-child(2)) { white-space: nowrap; }
+.lines-kept { white-space: pre-line; overflow-wrap: anywhere; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); border: 0; padding: 0; }
+.line-rows { display: grid; grid-template-columns: minmax(0, 1fr) 6.5rem 8.5rem; gap: .4rem .6rem; margin: .6rem 0 .9rem; }
+.line-rows input, .line-rows textarea { margin: 0 !important; }
+.line-rows textarea { resize: vertical; }
+.line-rows input { text-align: right; }
+.line-rows ::placeholder { color: transparent; }
+@media (max-width: 560px) {
+  .line-rows { grid-template-columns: 1fr 1fr; }
+  .line-rows span { display: none; }
+  .line-rows ::placeholder { color: var(--muted); }
+  .line-rows textarea { grid-column: 1 / -1; margin-top: .6rem !important; }
+}
+.document .big { font-size: 1.4rem; margin: 0; overflow-wrap: anywhere; }
+.document .pair { margin-bottom: 1.5rem; row-gap: 1rem; }
+.totals { display: grid; grid-template-columns: auto auto; justify-content: end; gap: .3rem 2.5rem; margin: 1.25rem 0 1.5rem; }
+.totals dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.totals .strong { font-weight: 700; font-size: 1.1rem; }
+
 /* Website settings make no sense for a port, so they hide when "Port" is chosen. */
 form:has(option[value=tcp]:checked) .web-only { display: none; }
 
@@ -129,4 +154,13 @@ form:has(option[value=tcp]:checked) .web-only { display: none; }
   .who { display: none; }
   main { padding-top: 1.25rem; }
   .pair { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media print {
+  :root { color-scheme: light; --bg: #fff; --surface: #fff; --text: #111; --muted: #555; --line: #ccc; }
+  .sidebar, .screen-only { display: none; }
+  .shell { display: block; }
+  main, .public { padding: 0; max-width: none; }
+  .card { border: 0; padding: 0; box-shadow: none; }
+  .pair { grid-template-columns: 1fr 1fr; }
 }

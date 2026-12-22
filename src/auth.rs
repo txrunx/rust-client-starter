@@ -142,10 +142,15 @@ fn cookie(app: &App, value: &str, max_age: u64) -> [(header::HeaderName, String)
     [(header::SET_COOKIE, format!("{COOKIE}={value}; Path=/; HttpOnly; SameSite=Lax; Max-Age={max_age}{secure}"))]
 }
 
-fn start_session(w: &Writer, user: u64) -> Result<String> {
+/// 256 random bits as text: impossible to guess.
+pub fn random_token() -> Result<String> {
     let mut bytes = [0u8; 32];
     getrandom::fill(&mut bytes).map_err(AppError::internal)?;
-    let token = hex(&bytes);
+    Ok(hex(&bytes))
+}
+
+fn start_session(w: &Writer, user: u64) -> Result<String> {
+    let token = random_token()?;
     let expires = now_ms() + SESSION_DAYS * 86_400_000;
     w.0.open_table(SESSIONS)?.insert(token_key(&token).as_str(), (user, expires))?;
     Ok(token)

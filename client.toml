@@ -19,6 +19,7 @@ secure_cookies = false         # set to true when served over HTTPS
 [apps]
 uptime = true
 changes = true                 # page change tracker
+invoices = true                # clients, invoices and payments
 
 [uptime]
 public_status_page = true      # /status shows only monitors marked public

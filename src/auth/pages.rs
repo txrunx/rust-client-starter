@@ -8,8 +8,8 @@ use axum::Form;
 use maud::{html, Markup};
 
 const ROLES: [(&str, &str); 3] = [
-    ("viewer", "Viewer: can look"),
-    ("editor", "Editor: can make changes in apps"),
+    ("viewer", "Viewer: can look, but not at invoices"),
+    ("editor", "Editor: can use every app, invoices included"),
     ("admin", "Admin: can do everything"),
 ];
 
@@ -17,8 +17,9 @@ fn page<'a>(title: &'a str, current: &'a str) -> Page<'a> {
     Page { title, current, refresh_secs: None }
 }
 
-async fn start(State(app): State<App>, _visitor: Visitor) -> Redirect {
-    Redirect::to(apps::menu(&app.config).first().map_or("/account", |(address, ..)| address))
+async fn start(State(app): State<App>, Visitor(user): Visitor) -> Redirect {
+    let menu = apps::menu(&app.config);
+    Redirect::to(menu.iter().find(|(.., role)| user.role >= *role).map_or("/account", |(address, ..)| address))
 }
 
 fn card_page(app: &App, title: &str, error: &str, fields: Markup) -> Markup {

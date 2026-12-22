@@ -2,6 +2,7 @@ mod alerts;
 mod apps;
 mod auth;
 mod config;
+mod date;
 mod db;
 mod error;
 mod jobs;
@@ -76,6 +77,9 @@ pub fn router(app: App) -> Router {
     }
     if app.config.apps.changes {
         router = router.merge(apps::changes::routes());
+    }
+    if app.config.apps.invoices {
+        router = router.merge(apps::invoices::routes());
     }
     router
         .layer(axum::middleware::from_fn(refuse_other_sites))

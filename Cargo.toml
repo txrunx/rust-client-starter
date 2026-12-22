@@ -12,6 +12,7 @@ ego-tree = "0.11"
 encoding_rs = "0.8"
 getrandom = "0.3"
 maud = { version = "0.27", features = ["axum"] }
+pdf-writer = "0.16"
 redb = "5"
 reqwest = { version = "0.13", default-features = false, features = ["native-tls", "json"] }
 scraper = "0.29"
