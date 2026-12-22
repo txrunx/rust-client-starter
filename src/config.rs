@@ -38,6 +38,10 @@ pub struct Config {
     pub flows: Flows,
     #[serde(default)]
     pub webtext: Webtext,
+    #[serde(default)]
+    pub ai: Ai,
+    #[serde(default)]
+    pub browse: Browse,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -148,6 +152,7 @@ pub struct Apps {
     pub mytime: bool,
     pub flows: bool,
     pub webtext: bool,
+    pub browse: bool,
     pub invoices: bool,
     pub crm: bool,
 }
@@ -173,6 +178,7 @@ impl Apps {
             self.posts,
             self.fleet,
             self.flows,
+            self.browse,
         ];
         users.contains(&true)
     }
@@ -198,6 +204,7 @@ impl Default for Apps {
             mytime: true,
             flows: true,
             webtext: true,
+            browse: true,
             invoices: true,
             crm: true,
         }
@@ -269,6 +276,62 @@ impl Mytime {
     fn check(&self) -> Result<(), String> {
         if !(1..=120).contains(&self.away_minutes) { return Err("mytime.away_minutes must be between 1 and 120".into()) }
         if (1..=3650).contains(&self.keep_days) { Ok(()) } else { Err("mytime.keep_days must be between 1 and 3650".into()) }
+    }
+}
+
+/// The AI. Its key comes from the environment variable ANTHROPIC_API_KEY, or AI_KEY for another server.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Ai {
+    pub model: String,
+    /// How long it thinks: low, medium, high, xhigh or max.
+    pub effort: String,
+    /// Another server that understands the same requests. Empty is Claude.
+    pub base_url: String,
+    /// US dollars per million tokens.
+    pub price_in: f64,
+    pub price_cached: f64,
+    pub price_out: f64,
+}
+
+impl Default for Ai {
+    fn default() -> Self {
+        Self { model: "claude-opus-5-6".into(), effort: "medium".into(), base_url: String::new(), price_in: 4.0, price_cached: 0.2, price_out: 20.0 }
+    }
+}
+
+impl Ai {
+    fn check(&self) -> Result<(), String> {
+        if self.model.trim().is_empty() { return Err("ai.model must not be empty".into()) }
+        if !["low", "medium", "high", "xhigh", "max"].contains(&self.effort.as_str()) { return Err("ai.effort must be low, medium, high, xhigh or max".into()) }
+        if [self.price_in, self.price_cached, self.price_out].iter().any(|p| !(0.0..=10_000.0).contains(p)) { return Err("The prices in [ai] must be 0 or more".into()) }
+        if self.base_url.is_empty() || self.base_url.starts_with("http://") || self.base_url.starts_with("https://") { Ok(()) } else { Err("ai.base_url must start with http:// or https://".into()) }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Browse {
+    /// The program file of Chrome, Edge or Chromium. Empty looks in the usual places.
+    pub browser: PathBuf,
+    /// Lets the helper open addresses inside the server's own network.
+    pub allow_private_addresses: bool,
+    /// The history of finished runs is deleted after this.
+    pub keep_days: u64,
+    /// A run stops when the AI has cost this much, in US dollars.
+    pub most_cost: f64,
+}
+
+impl Default for Browse {
+    fn default() -> Self {
+        Self { browser: PathBuf::new(), allow_private_addresses: false, keep_days: 30, most_cost: 2.0 }
+    }
+}
+
+impl Browse {
+    fn check(&self) -> Result<(), String> {
+        if !(1..=3650).contains(&self.keep_days) { return Err("browse.keep_days must be between 1 and 3650".into()) }
+        if (0.01..=1000.0).contains(&self.most_cost) { Ok(()) } else { Err("browse.most_cost must be between 0.01 and 1000".into()) }
     }
 }
 
@@ -495,6 +558,8 @@ impl Config {
         config.mytime.check()?;
         config.flows.check()?;
         config.webtext.check()?;
+        config.ai.check()?;
+        config.browse.check()?;
         Ok(config)
     }
 

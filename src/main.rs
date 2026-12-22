@@ -1,3 +1,4 @@
+mod ai;
 mod alerts;
 mod apps;
 mod auth;

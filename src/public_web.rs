@@ -38,14 +38,18 @@ struct PublicOnly;
 impl Resolve for PublicOnly {
     fn resolve(&self, name: Name) -> Resolving {
         Box::pin(async move {
-            let found = tokio::net::lookup_host((name.as_str(), 0)).await?;
-            let public: Vec<SocketAddr> = found.filter(|a| is_public(a.ip())).collect();
+            let public = public_addresses(name.as_str(), 0).await?;
             if public.is_empty() {
                 return Err("no public address".into());
             }
             Ok(Box::new(public.into_iter()) as Addrs)
         })
     }
+}
+
+/// The public addresses of a name. Others are left out.
+pub async fn public_addresses(name: &str, port: u16) -> std::io::Result<Vec<SocketAddr>> {
+    Ok(tokio::net::lookup_host((name, port)).await?.filter(|a| is_public(a.ip())).collect())
 }
 
 fn is_public(ip: IpAddr) -> bool {

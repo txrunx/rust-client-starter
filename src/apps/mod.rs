@@ -2,6 +2,7 @@
 //! This file is the only place that connects them to the rest of the program.
 
 pub mod archive;
+pub mod browse;
 pub mod changes;
 pub mod charts;
 pub mod chats;
@@ -44,6 +45,7 @@ pub struct Running {
     pub mytime: mytime::Engine,
     pub flows: flows::Engine,
     pub webtext: webtext::Engine,
+    pub browse: browse::Engine,
 }
 
 impl Running {
@@ -62,6 +64,7 @@ impl Running {
             mytime: mytime::Engine::default(),
             flows: flows::Engine::new(config)?,
             webtext: webtext::Engine::new(config)?,
+            browse: browse::Engine::new(config),
         })
     }
 }
@@ -84,6 +87,7 @@ pub fn create_tables(w: &Writer) -> Result<()> {
     mytime::create_tables(w)?;
     flows::create_tables(w)?;
     webtext::create_tables(w)?;
+    browse::create_tables(w)?;
     Ok(())
 }
 
@@ -139,6 +143,9 @@ pub fn routes(config: &Config) -> Router<App> {
     }
     if config.apps.webtext {
         router = router.merge(webtext::routes());
+    }
+    if config.apps.browse {
+        router = router.merge(browse::routes());
     }
     if config.apps.crm {
         router = router.merge(crm::routes());
@@ -210,6 +217,9 @@ pub fn menu(config: &Config) -> Vec<(&'static str, &'static str, Role)> {
     if config.apps.webtext {
         menu.extend(webtext::MENU);
     }
+    if config.apps.browse {
+        menu.push(browse::MENU);
+    }
     if config.apps.crm {
         menu.extend(crm::MENU);
     }
@@ -265,6 +275,9 @@ pub fn start_jobs(app: &App) {
     if app.config.apps.webtext {
         tokio::spawn(webtext::run_reader(app.clone()));
     }
+    if app.config.apps.browse {
+        tokio::spawn(browse::run_helper(app.clone()));
+    }
 }
 
 /// Runs once, when the program is stopped.
@@ -282,6 +295,7 @@ pub fn tidy(app: &App) -> Result<()> {
     fleet::forget_old(app)?;
     mytime::forget_old(app)?;
     flows::forget_old(app)?;
+    browse::forget_old(app)?;
     Ok(())
 }
 
@@ -311,6 +325,9 @@ pub fn events(config: &Config) -> Vec<(&'static str, &'static str)> {
     }
     if config.apps.posts {
         events.extend([("post_waiting", "a social post waits for approval"), ("post_failed", "a social post fails")]);
+    }
+    if config.apps.browse {
+        events.extend([("helper_asks", "the browser helper needs an answer"), ("helper_finished", "the browser helper finishes a task")]);
     }
     if config.apps.fleet {
         events.push(("vehicle", "a vehicle arrives, leaves or drives too fast"));

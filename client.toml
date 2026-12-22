@@ -33,6 +33,7 @@ posts = true                   # social posts, planned in a calendar
 charts = true                  # charts from Excel files and Google Sheets
 fleet = true                   # vehicles on a map
 webtext = true                 # turns websites into text and tables
+browse = true                  # an AI helper that works in a browser
 flows = true                   # automations that work by themselves
 mytime = true                  # time spent at this computer, off until you start it
 stock = true                   # stock, suppliers and purchase orders
@@ -92,3 +93,17 @@ keep_days = 30                 # the history of finished runs is deleted after t
 [webtext]
 allow_private_addresses = false # true lets editors read addresses inside your network
 pause_ms = 1000                # between two pages, so websites aren't overloaded
+
+[ai]
+model = "claude-opus-5-6"      # the key goes in the environment variable ANTHROPIC_API_KEY
+effort = "medium"              # how long it thinks: low, medium, high, xhigh or max
+base_url = ""                  # another server that understands the same requests, with its key in AI_KEY
+price_in = 4.0                 # US dollars per million tokens, to show what a task costs
+price_cached = 0.2
+price_out = 20.0
+
+[browse]
+browser = ""                   # the program file of Chrome or Edge, if it isn't found by itself
+allow_private_addresses = false # true lets the helper open addresses inside your network
+keep_days = 30                 # the history of finished tasks is deleted after this
+most_cost = 2.0                # a task stops when the AI has cost this much, in US dollars
