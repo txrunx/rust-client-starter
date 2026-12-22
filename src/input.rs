@@ -25,6 +25,16 @@ pub fn email(value: &str) -> Result<String> {
     if value.is_empty() || value.contains('@') { Ok(value) } else { Err(AppError::invalid("Enter a valid email address")) }
 }
 
+/// Minutes since midnight for a time like "09:30".
+pub fn clock_minutes(text: &str) -> Option<u64> {
+    let (hours, minutes) = text.trim().split_once(':')?;
+    // Some browsers add seconds.
+    let minutes = minutes.split(':').next()?;
+    let number = |s: &str| (s.len() == 2).then(|| s.parse::<u64>().ok())?;
+    let (hours, minutes) = (number(hours)?, number(minutes)?);
+    (hours < 24 && minutes < 60).then_some(hours * 60 + minutes)
+}
+
 pub fn date(value: &str, label: &str) -> Result<Option<Date>> {
     if value.trim().is_empty() {
         return Ok(None);

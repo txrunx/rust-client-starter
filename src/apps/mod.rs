@@ -7,6 +7,7 @@ pub mod charts;
 pub mod chats;
 pub mod crm;
 pub mod fleet;
+pub mod flows;
 pub mod inbox;
 pub mod invoices;
 pub mod links;
@@ -40,6 +41,7 @@ pub struct Running {
     pub charts: charts::Engine,
     pub fleet: fleet::Engine,
     pub mytime: mytime::Engine,
+    pub flows: flows::Engine,
 }
 
 impl Running {
@@ -56,6 +58,7 @@ impl Running {
             charts: charts::Engine::new()?,
             fleet: fleet::Engine::new(config)?,
             mytime: mytime::Engine::default(),
+            flows: flows::Engine::new(config)?,
         })
     }
 }
@@ -76,6 +79,7 @@ pub fn create_tables(w: &Writer) -> Result<()> {
     charts::create_tables(w)?;
     fleet::create_tables(w)?;
     mytime::create_tables(w)?;
+    flows::create_tables(w)?;
     Ok(())
 }
 
@@ -125,6 +129,9 @@ pub fn routes(config: &Config) -> Router<App> {
     }
     if config.apps.mytime {
         router = router.merge(mytime::routes());
+    }
+    if config.apps.flows {
+        router = router.merge(flows::routes());
     }
     if config.apps.crm {
         router = router.merge(crm::routes());
@@ -190,6 +197,9 @@ pub fn menu(config: &Config) -> Vec<(&'static str, &'static str, Role)> {
     if config.apps.mytime {
         menu.extend(mytime::MENU);
     }
+    if config.apps.flows {
+        menu.extend(flows::MENU);
+    }
     if config.apps.crm {
         menu.extend(crm::MENU);
     }
@@ -239,6 +249,9 @@ pub fn start_jobs(app: &App) {
     if app.config.apps.mytime {
         tokio::spawn(mytime::record(app.clone()));
     }
+    if app.config.apps.flows {
+        tokio::spawn(flows::run_flows(app.clone()));
+    }
 }
 
 /// Runs once, when the program is stopped.
@@ -255,7 +268,48 @@ pub fn tidy(app: &App) -> Result<()> {
     chats::forget_unfinished(app)?;
     fleet::forget_old(app)?;
     mytime::forget_old(app)?;
+    flows::forget_old(app)?;
     Ok(())
+}
+
+/// The news that can start an automation, with words that follow "When".
+pub fn events(config: &Config) -> Vec<(&'static str, &'static str)> {
+    let mut events = Vec::new();
+    if config.apps.uptime {
+        events.extend([("down", "a website goes down"), ("up", "a website is back")]);
+    }
+    if config.apps.changes {
+        events.push(("changed", "a tracked page changes"));
+    }
+    if config.apps.chats {
+        events.push(("chat_finished", "someone finishes a chat form"));
+    }
+    if config.apps.signing {
+        events.extend([("document_signed", "everyone has signed a document"), ("document_declined", "someone declines to sign")]);
+    }
+    if config.apps.inbox {
+        events.push(("new_message", "a visitor writes in the website chat"));
+    }
+    if config.apps.staff {
+        events.push(("leave_requested", "someone asks for leave"));
+    }
+    if config.apps.stock {
+        events.push(("stock_low", "an item runs low"));
+    }
+    if config.apps.posts {
+        events.extend([("post_waiting", "a social post waits for approval"), ("post_failed", "a social post fails")]);
+    }
+    if config.apps.fleet {
+        events.push(("vehicle", "a vehicle arrives, leaves or drives too fast"));
+    }
+    events
+}
+
+/// Passes news on to the automations. News must never fail because of them.
+pub fn heard(app: &App, event: &str, text: &str) {
+    if let Err(e) = flows::heard(app, event, text) {
+        eprintln!("starting an automation failed: {}", e.message);
+    }
 }
 
 /// What the enabled apps know about a client, for the client page.

@@ -430,6 +430,7 @@ dependencies = [
  "png",
  "pulldown-cmark",
  "qrcodegen",
+ "quick-xml",
  "redb",
  "reqwest",
  "rqrr",

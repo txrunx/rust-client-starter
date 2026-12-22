@@ -16,7 +16,7 @@ use crate::auth::{Role, User};
 use crate::date::Date;
 use crate::db::{require, Reader, Writer};
 use crate::error::{AppError, Result};
-use crate::input::required;
+use crate::input::{clock_minutes, required};
 use crate::{now_ms, App};
 use axum::extract::{Path, Query, State};
 use axum::routing::{get, post, put};
@@ -152,27 +152,18 @@ pub struct Entry {
     pub project: u64,
 }
 
-fn minutes(text: &str) -> Option<u64> {
-    let (hours, minutes) = text.trim().split_once(':')?;
-    // Some browsers add seconds.
-    let minutes = minutes.split(':').next()?;
-    let number = |s: &str| (s.len() == 2).then(|| s.parse::<u64>().ok())?;
-    let (hours, minutes) = (number(hours)?, number(minutes)?);
-    (hours < 24 && minutes < 60).then_some(hours * 60 + minutes)
-}
-
 impl Entry {
     fn range(&self, app: &App) -> (u64, u64) {
         let day = self.date.start_ms(&app.config);
-        let to = minutes(&self.to).filter(|m| *m > 0).unwrap_or(1440);
-        (day + minutes(&self.from).unwrap_or(0) * 60_000, day + to * 60_000)
+        let to = clock_minutes(&self.to).filter(|m| *m > 0).unwrap_or(1440);
+        (day + clock_minutes(&self.from).unwrap_or(0) * 60_000, day + to * 60_000)
     }
 }
 
 fn save_entry(app: &App, id: Option<u64>, mut new: Entry) -> Result<Entry> {
     new.what = required(&new.what, "What you did", 200)?;
     let wrong = || AppError::invalid("Enter both times like 09:30");
-    let (from, to) = (minutes(&new.from).ok_or_else(wrong)?, minutes(&new.to).ok_or_else(wrong)?);
+    let (from, to) = (clock_minutes(&new.from).ok_or_else(wrong)?, clock_minutes(&new.to).ok_or_else(wrong)?);
     (new.from, new.to) = (format!("{:02}:{:02}", from / 60, from % 60), format!("{:02}:{:02}", to / 60, to % 60));
     let (start, end) = new.range(app);
     if end <= start { return Err(AppError::invalid("The end must be after the start")) }

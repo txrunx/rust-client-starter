@@ -29,12 +29,12 @@ Each of these also has its own repository, linked in the [README](README.md).
 | Metabase † | Excel, CSV and Google Sheets, charts without formulas, boards, sharing by link |
 | Traccar | Vehicles on a live map from phones and two kinds of trackers, trips, places, alerts, sharing |
 | ActivityWatch † | Time per program, window and project on Windows, time by hand, reports, spreadsheet export |
+| Activepieces † | Flows with ten kinds of steps, web addresses, times, feeds, checks, loops, waiting, tables, history |
 
 ## 1. Automation and data
 
 | Inspired by | First version |
 |---|---|
-| Activepieces † | Triggers and steps in a visual flow |
 | Firecrawl †, Scrapling | Turn websites into clean text and data |
 | Browser Use | An AI agent that drives a browser |
 | Treg | One gateway for many APIs |

@@ -34,6 +34,8 @@ pub struct Config {
     pub fleet: Fleet,
     #[serde(default)]
     pub mytime: Mytime,
+    #[serde(default)]
+    pub flows: Flows,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -142,6 +144,7 @@ pub struct Apps {
     pub charts: bool,
     pub fleet: bool,
     pub mytime: bool,
+    pub flows: bool,
     pub invoices: bool,
     pub crm: bool,
 }
@@ -166,6 +169,7 @@ impl Apps {
             self.stock,
             self.posts,
             self.fleet,
+            self.flows,
         ];
         users.contains(&true)
     }
@@ -189,6 +193,7 @@ impl Default for Apps {
             charts: true,
             fleet: true,
             mytime: true,
+            flows: true,
             invoices: true,
             crm: true,
         }
@@ -260,6 +265,27 @@ impl Mytime {
     fn check(&self) -> Result<(), String> {
         if !(1..=120).contains(&self.away_minutes) { return Err("mytime.away_minutes must be between 1 and 120".into()) }
         if (1..=3650).contains(&self.keep_days) { Ok(()) } else { Err("mytime.keep_days must be between 1 and 3650".into()) }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Flows {
+    /// Lets editors call addresses inside the server's own network.
+    pub allow_private_addresses: bool,
+    /// The history of finished runs is deleted after this time.
+    pub keep_days: u64,
+}
+
+impl Default for Flows {
+    fn default() -> Self {
+        Self { allow_private_addresses: false, keep_days: 30 }
+    }
+}
+
+impl Flows {
+    fn check(&self) -> Result<(), String> {
+        if (1..=3650).contains(&self.keep_days) { Ok(()) } else { Err("flows.keep_days must be between 1 and 3650".into()) }
     }
 }
 
@@ -442,6 +468,7 @@ impl Config {
         config.stock.check()?;
         config.fleet.check()?;
         config.mytime.check()?;
+        config.flows.check()?;
         Ok(config)
     }
 

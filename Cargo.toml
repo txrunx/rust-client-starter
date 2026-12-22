@@ -3,7 +3,7 @@ name = "client-starter"
 version = "0.1.0"
 edition = "2021"
 publish = false
-description = "Ready-made client dashboard in Rust: CRM, invoicing, newsletters, surveys, chat forms, document signing, shared inbox, staff records, stock, paper archive, social posts, charts from spreadsheets, vehicles on a map, computer time, short links, uptime and page tracking"
+description = "Ready-made client dashboard in Rust: CRM, invoicing, newsletters, surveys, chat forms, document signing, shared inbox, staff records, stock, paper archive, social posts, charts from spreadsheets, vehicles on a map, computer time, automations, short links, uptime and page tracking"
 
 [dependencies]
 argon2 = "0.6"
@@ -24,6 +24,7 @@ pdf-writer = "0.16"
 png = "0.18.1"
 pulldown-cmark = { version = "0.13.6", default-features = false, features = ["html"] }
 qrcodegen = "1.8.0"
+quick-xml = "0.42"
 redb = "5"
 reqwest = { version = "0.13", default-features = false, features = ["native-tls", "json", "multipart"] }
 rten = "0.28"

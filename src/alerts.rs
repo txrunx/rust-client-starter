@@ -72,7 +72,7 @@ pub fn save(app: &App, mut settings: Settings) -> Result<()> {
     app.db.write(|w| w.put(ALERTS, ONLY, &settings))
 }
 
-fn payload(format: Format, event: &str, text: &str) -> Value {
+pub fn payload(format: Format, event: &str, text: &str) -> Value {
     match format {
         Format::Json => json!({ "event": event, "text": text, "at": now_ms() }),
         // Slack reads <…> as commands, such as calling everyone.
@@ -108,6 +108,7 @@ async fn deliver(app: &App, settings: &Settings, event: &str, text: &str, pause:
 
 /// Sends a message in the background if alerts are on. `event` lets automation tools tell messages apart.
 pub fn send(app: &App, event: &'static str, text: String) {
+    crate::apps::heard(app, event, &text);
     let app = app.clone();
     tokio::spawn(async move {
         let result = async {
