@@ -36,6 +36,8 @@ pub struct Config {
     pub mytime: Mytime,
     #[serde(default)]
     pub flows: Flows,
+    #[serde(default)]
+    pub webtext: Webtext,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -145,6 +147,7 @@ pub struct Apps {
     pub fleet: bool,
     pub mytime: bool,
     pub flows: bool,
+    pub webtext: bool,
     pub invoices: bool,
     pub crm: bool,
 }
@@ -194,6 +197,7 @@ impl Default for Apps {
             fleet: true,
             mytime: true,
             flows: true,
+            webtext: true,
             invoices: true,
             crm: true,
         }
@@ -265,6 +269,27 @@ impl Mytime {
     fn check(&self) -> Result<(), String> {
         if !(1..=120).contains(&self.away_minutes) { return Err("mytime.away_minutes must be between 1 and 120".into()) }
         if (1..=3650).contains(&self.keep_days) { Ok(()) } else { Err("mytime.keep_days must be between 1 and 3650".into()) }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Webtext {
+    /// Lets editors read addresses inside the server's own network.
+    pub allow_private_addresses: bool,
+    /// The pause between two pages of a website.
+    pub pause_ms: u64,
+}
+
+impl Default for Webtext {
+    fn default() -> Self {
+        Self { allow_private_addresses: false, pause_ms: 1000 }
+    }
+}
+
+impl Webtext {
+    fn check(&self) -> Result<(), String> {
+        if self.pause_ms <= 60_000 { Ok(()) } else { Err("webtext.pause_ms must be 60000 at most".into()) }
     }
 }
 
@@ -469,6 +494,7 @@ impl Config {
         config.fleet.check()?;
         config.mytime.check()?;
         config.flows.check()?;
+        config.webtext.check()?;
         Ok(config)
     }
 

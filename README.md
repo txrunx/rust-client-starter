@@ -23,6 +23,7 @@ Each one works in this dashboard, and also has its own repository with only that
 | Map | Vehicles on a live map, trips, places, sharing | [Guide](src/apps/fleet/README.md) | [rust-vehicle-map](https://github.com/txrunx/rust-vehicle-map) |
 | My time | Time spent per program, window and project on a Windows computer | [Guide](src/apps/mytime/README.md) | [rust-computer-time](https://github.com/txrunx/rust-computer-time) |
 | Automations | Steps that run by themselves when an order, a form, news or a time comes | [Guide](src/apps/flows/README.md) | [rust-automations](https://github.com/txrunx/rust-automations) |
+| Websites as text | Websites as clean text and tables, for chatbots, moving content or lists of products | [Guide](src/apps/webtext/README.md) | [rust-website-reader](https://github.com/txrunx/rust-website-reader) |
 | Archive | Search PDFs, photos and scans by the words in them | [Guide](src/apps/archive/README.md) | [rust-document-archive](https://github.com/txrunx/rust-document-archive) |
 | Charts | Charts and shared boards from Excel files and Google Sheets | [Guide](src/apps/charts/README.md) | [rust-sheet-charts](https://github.com/txrunx/rust-sheet-charts) |
 | Social posts | Plan posts in a calendar and publish them on several networks | [Guide](src/apps/posts/README.md) | [rust-social-planner](https://github.com/txrunx/rust-social-planner) |

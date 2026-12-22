@@ -30,12 +30,12 @@ Each of these also has its own repository, linked in the [README](README.md).
 | Traccar | Vehicles on a live map from phones and two kinds of trackers, trips, places, alerts, sharing |
 | ActivityWatch † | Time per program, window and project on Windows, time by hand, reports, spreadsheet export |
 | Activepieces † | Flows with ten kinds of steps, web addresses, times, feeds, checks, loops, waiting, tables, history |
+| Firecrawl †, Scrapling | Whole websites as Markdown, tables from repeated parts by clicking, spreadsheets, one address for programs |
 
 ## 1. Automation and data
 
 | Inspired by | First version |
 |---|---|
-| Firecrawl †, Scrapling | Turn websites into clean text and data |
 | Browser Use | An AI agent that drives a browser |
 | Treg | One gateway for many APIs |
 | OpenSEO, Elmo | Site audits and search or AI visibility |

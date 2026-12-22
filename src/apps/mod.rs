@@ -19,6 +19,7 @@ pub mod staff;
 pub mod stock;
 pub mod surveys;
 pub mod uptime;
+pub mod webtext;
 
 use crate::auth::{Role, User};
 use crate::config::Config;
@@ -42,6 +43,7 @@ pub struct Running {
     pub fleet: fleet::Engine,
     pub mytime: mytime::Engine,
     pub flows: flows::Engine,
+    pub webtext: webtext::Engine,
 }
 
 impl Running {
@@ -59,6 +61,7 @@ impl Running {
             fleet: fleet::Engine::new(config)?,
             mytime: mytime::Engine::default(),
             flows: flows::Engine::new(config)?,
+            webtext: webtext::Engine::new(config)?,
         })
     }
 }
@@ -80,6 +83,7 @@ pub fn create_tables(w: &Writer) -> Result<()> {
     fleet::create_tables(w)?;
     mytime::create_tables(w)?;
     flows::create_tables(w)?;
+    webtext::create_tables(w)?;
     Ok(())
 }
 
@@ -132,6 +136,9 @@ pub fn routes(config: &Config) -> Router<App> {
     }
     if config.apps.flows {
         router = router.merge(flows::routes());
+    }
+    if config.apps.webtext {
+        router = router.merge(webtext::routes());
     }
     if config.apps.crm {
         router = router.merge(crm::routes());
@@ -200,6 +207,9 @@ pub fn menu(config: &Config) -> Vec<(&'static str, &'static str, Role)> {
     if config.apps.flows {
         menu.extend(flows::MENU);
     }
+    if config.apps.webtext {
+        menu.extend(webtext::MENU);
+    }
     if config.apps.crm {
         menu.extend(crm::MENU);
     }
@@ -251,6 +261,9 @@ pub fn start_jobs(app: &App) {
     }
     if app.config.apps.flows {
         tokio::spawn(flows::run_flows(app.clone()));
+    }
+    if app.config.apps.webtext {
+        tokio::spawn(webtext::run_reader(app.clone()));
     }
 }
 
