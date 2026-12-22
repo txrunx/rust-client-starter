@@ -9,7 +9,7 @@
 - Can pause a link or end it on a certain day.
 - Exports the list as a spreadsheet.
 
-It is inspired by Dub and written from scratch. Set `site` in `client.toml` to the public address **before** printing a QR code, because the address is part of the code.
+It is inspired by Dub and written from scratch. Set `site` under `[server]` in `client.toml` to the public address **before** printing a QR code, because the address is part of the code.
 
 ## Know the limits
 

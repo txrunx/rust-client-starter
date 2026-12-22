@@ -10,6 +10,7 @@ mod error;
 mod export;
 mod input;
 mod jobs;
+mod mail;
 mod money;
 mod public_web;
 #[cfg(test)]

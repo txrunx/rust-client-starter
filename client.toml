@@ -15,11 +15,13 @@ sidebar = "#101828"
 address = "127.0.0.1:8080"     # this computer only
 data_file = "data/app.redb"
 secure_cookies = false         # set to true when served over HTTPS
+site = ""                      # the public address, like "https://example.com"
 
 [apps]
 uptime = true
 changes = true                 # page change tracker
 links = true                   # short links and QR codes
+news = true                    # newsletters and subscribers
 crm = true                     # people, deals, notes and follow-ups
 invoices = true                # invoices and payments
 
@@ -31,8 +33,16 @@ keep_days = 90
 keep_versions = 50             # per page
 allow_private_addresses = false # true lets editors track pages inside your network
 
-[links]
-site = ""                      # what short links start with, like "https://go.example.com"
+[news]
+address = ""                   # your postal address, printed under every newsletter
+per_minute = 60                # stay below the limit of your mail provider
+
+[mail]
+server = ""                    # like "smtp.example.com"
+port = 587
+security = "starttls"          # or "tls", usually on port 465
+user = ""                      # the password goes in the environment variable MAIL_PASSWORD
+from = ""                      # like "Your Company <hello@example.com>"
 
 [crm]
 stages = ["New", "Contacted", "Proposal sent", "Negotiation"] # steps of an open deal

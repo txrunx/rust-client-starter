@@ -5,6 +5,7 @@ pub mod changes;
 pub mod crm;
 pub mod invoices;
 pub mod links;
+pub mod news;
 pub mod uptime;
 
 use crate::auth::{Role, User};
@@ -20,6 +21,7 @@ pub struct Running {
     pub uptime: uptime::Engine,
     pub changes: changes::Engine,
     pub links: links::Engine,
+    pub news: news::Engine,
 }
 
 impl Running {
@@ -28,6 +30,7 @@ impl Running {
             uptime: uptime::engine(),
             changes: changes::Engine::new(config)?,
             links: links::Engine::default(),
+            news: news::Engine::new(config)?,
         })
     }
 }
@@ -36,6 +39,7 @@ pub fn create_tables(w: &Writer) -> Result<()> {
     uptime::create_tables(w)?;
     changes::create_tables(w)?;
     links::create_tables(w)?;
+    news::create_tables(w)?;
     Ok(())
 }
 
@@ -49,6 +53,9 @@ pub fn routes(config: &Config) -> Router<App> {
     }
     if config.apps.links {
         router = router.merge(links::routes());
+    }
+    if config.apps.news {
+        router = router.merge(news::routes());
     }
     if config.apps.crm {
         router = router.merge(crm::routes());
@@ -78,6 +85,9 @@ pub fn menu(config: &Config) -> Vec<(&'static str, &'static str, Role)> {
     if config.apps.links {
         menu.push(links::MENU);
     }
+    if config.apps.news {
+        menu.extend(news::MENU);
+    }
     if config.apps.crm {
         menu.extend(crm::MENU);
     }
@@ -103,6 +113,9 @@ pub fn start_jobs(app: &App) {
     if app.config.apps.links {
         tokio::spawn(links::save_clicks(app.clone()));
     }
+    if app.config.apps.news {
+        tokio::spawn(news::send_letters(app.clone()));
+    }
 }
 
 /// Runs once, when the program is stopped.
@@ -114,6 +127,7 @@ pub fn finish(app: &App) -> Result<()> {
 /// Runs every hour.
 pub fn tidy(app: &App) -> Result<()> {
     uptime::remove_old_checks(app)?;
+    news::forget_unconfirmed(app)?;
     Ok(())
 }
 

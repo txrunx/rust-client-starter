@@ -16,39 +16,47 @@ struct Product {
     intro: &'static str,
 }
 
-const PRODUCTS: [Product; 5] = [
+const PRODUCTS: [Product; 6] = [
     Product { apps: &["uptime"], title: "Rust Uptime Monitor", intro: "Know when a website or server goes down, before the customers do. One small Rust program with a web dashboard, sign-in, alerts and a public status page." },
     Product { apps: &["changes"], title: "Rust Page Tracker", intro: "Get told when a web page changes: prices, stock, job lists, rules or tenders. One small Rust program with a web dashboard, sign-in and alerts." },
     Product { apps: &["invoices"], title: "Rust Invoicing", intro: "Clients, invoices, PDFs and payments in one small Rust program with a web dashboard and sign-in." },
     Product { apps: &["links"], title: "Rust Short Links", intro: "Short links and QR codes that you can redirect later, with click counts. One small Rust program with a web dashboard and sign-in." },
+    Product { apps: &["news"], title: "Rust Newsletters", intro: "Newsletters for people who asked for them: lists, confirmed sign-up, sending and unsubscribe. One small Rust program with a web dashboard and sign-in." },
     Product { apps: &["crm", "invoices"], title: "Rust CRM", intro: "Contacts, deals, follow-ups and invoices in one small Rust program with a web dashboard and sign-in." },
 ];
 
-const APPS: [&str; 5] = ["uptime", "changes", "links", "crm", "invoices"];
+const APPS: [&str; 6] = ["uptime", "changes", "links", "news", "crm", "invoices"];
 
 /// Parts that several apps share: the name, who uses it, and its files.
-const SHARED: [(&str, &[&str], &[&str]); 5] = [
+const SHARED: [(&str, &[&str], &[&str]); 6] = [
     ("alerts", &["uptime", "changes"], &["alerts", "jobs", "web"]),
     ("public_web", &["changes"], &["public_web"]),
-    ("clock", &["uptime", "changes", "crm"], &["clock"]),
+    ("mail", &["news"], &["mail"]),
+    ("clock", &["uptime", "changes", "crm", "news"], &["clock"]),
     ("clients", &["crm", "invoices"], &["clients", "money"]),
-    ("export", &["crm", "invoices", "links"], &["export"]),
+    ("export", &["crm", "invoices", "links", "news"], &["export"]),
 ];
 
 /// Functions in shared files that are only there for some apps.
-const HELPERS: [(&str, &str, &[&str]); 23] = [
-    ("src/input.rs", "pub fn text(", &["crm", "invoices", "links"]),
-    ("src/input.rs", "pub fn required(", &["crm", "invoices", "links"]),
-    ("src/input.rs", "pub fn email(", &["crm", "invoices"]),
+const HELPERS: [(&str, &str, &[&str]); 29] = [
+    ("src/input.rs", "pub fn text(", &["crm", "invoices", "links", "news"]),
+    ("src/input.rs", "pub fn required(", &["crm", "invoices", "links", "news"]),
+    ("src/input.rs", "pub fn email(", &["crm", "invoices", "news"]),
     ("src/input.rs", "pub fn date(", &["crm", "invoices", "links"]),
     ("src/input.rs", "pub fn select_id(", &["crm", "invoices"]),
-    ("src/input.rs", "pub fn search_box(", &["crm", "invoices", "links"]),
+    ("src/input.rs", "pub fn search_box(", &["crm", "invoices", "links", "news"]),
     ("src/input.rs", "pub fn check_url(", &["uptime", "changes", "links"]),
     ("src/date.rs", "pub fn minus_days(", &["links"]),
     ("src/apps/mod.rs", "pub fn finish(", &["links"]),
+    ("src/ui.rs", "pub fn site(", &["links"]),
+    ("src/config.rs", "pub enum Security", &["news"]),
+    ("src/config.rs", "pub site: String,", &["links", "news"]),
+    ("src/config.rs", "impl Server {", &["links", "news"]),
+    ("src/config.rs", "config.server.check()", &["links", "news"]),
+    ("client.toml", "site = ", &["links", "news"]),
     ("src/clock.rs", "pub fn duration(", &["uptime", "changes"]),
-    ("src/ui.rs", "pub fn checkbox(", &["uptime", "changes"]),
-    ("src/ui.rs", "pub fn textarea(", &["changes", "crm", "invoices"]),
+    ("src/ui.rs", "pub fn checkbox(", &["uptime", "changes", "news"]),
+    ("src/ui.rs", "pub fn textarea(", &["changes", "crm", "invoices", "news"]),
     ("src/ui.rs", "pub fn date(mut self)", &["crm", "invoices", "links"]),
     ("src/ui.rs", "pub fn number(mut self", &["uptime", "invoices"]),
     ("src/apps/invoices/mod.rs", "pub use pages::link;", &["crm"]),
@@ -59,11 +67,12 @@ const HELPERS: [(&str, &str, &[&str]); 23] = [
     ("src/auth.rs", "pub fn is_editor(", &["crm"]),
     ("src/apps/mod.rs", "pub fn client_sections(", &["crm", "invoices"]),
     ("src/apps/mod.rs", "pub fn release_client(", &["crm", "invoices"]),
-    ("src/apps/mod.rs", "pub fn tidy(", &["uptime"]),
+    ("src/apps/mod.rs", "pub fn tidy(", &["uptime", "news"]),
 ];
 
 /// Dependencies that only some apps need.
-const DEPENDENCIES: [(&str, &[&str]); 9] = [
+const DEPENDENCIES: [(&str, &[&str]); 11] = [
+    ("lettre", &["news"]), ("pulldown-cmark", &["news"]),
     ("qrcodegen", &["links"]), ("png", &["links"]), ("rqrr", &["links"]), ("url", &["uptime", "changes", "links"]),
     ("scraper", &["changes"]), ("ego-tree", &["changes"]), ("similar", &["changes"]),
     ("encoding_rs", &["changes", "invoices"]), ("pdf-writer", &["invoices"]),
@@ -172,7 +181,7 @@ fn main() {
         }
     }
     let modules: Vec<&str> = SHARED.iter().filter(|s| !used(s.1)).flat_map(|s| s.2.iter().copied()).collect();
-    let has_jobs = used(&["uptime", "changes", "links"]);
+    let has_jobs = used(&["uptime", "changes", "links", "news"]);
     let calls_out = used(&["uptime", "changes"]);
     let own_guides = product.apps.iter().map(|a| std::fs::read_to_string(format!("src/apps/{a}/README.md")).unwrap()).collect::<String>();
 
@@ -208,7 +217,10 @@ fn main() {
                     text = drop_lines(&text, |l| unused.iter().any(|u| l.starts_with(u)));
                 }
                 // Parameters that only a missing app needed.
-                if !product.apps.contains(&"changes") {
+                if !used(&["links", "news"]) {
+                    text = text.replace(", site: String::new() }", " }");
+                }
+                if !used(&["changes", "news"]) {
                     text = text.replace("pub fn new(config: &Config)", "pub fn new(_: &Config)");
                 }
                 if !product.apps.contains(&"crm") {
@@ -219,7 +231,7 @@ fn main() {
                 for name in &modules {
                     text = drop_lines(&text, |l| l == format!("mod {name};"));
                 }
-                if !product.apps.contains(&"uptime") {
+                if !used(&["uptime", "news"]) {
                     text = text.replace(".and_then(|_| apps::tidy(&app))", "");
                 }
                 if !product.apps.contains(&"links") {

@@ -17,7 +17,9 @@ pub struct Config {
     #[serde(default)]
     pub changes: Changes,
     #[serde(default)]
-    pub links: Links,
+    pub news: News,
+    #[serde(default)]
+    pub mail: Mail,
     #[serde(default)]
     pub crm: Crm,
 }
@@ -78,11 +80,21 @@ pub struct Server {
     pub data_file: PathBuf,
     /// Turn on when the site is served over HTTPS.
     pub secure_cookies: bool,
+    /// The address people type, like "https://example.com". Used in links that leave this site.
+    pub site: String,
+}
+
+impl Server {
+    fn check(&self) -> Result<(), String> {
+        let host = self.site.strip_prefix("https://").or_else(|| self.site.strip_prefix("http://")).unwrap_or("");
+        if self.site.is_empty() || (!host.is_empty() && !host.contains(['/', '?', '#', ' ', '@'])) { return Ok(()) }
+        Err("server.site must look like https://example.com, with nothing after the name".into())
+    }
 }
 
 impl Default for Server {
     fn default() -> Self {
-        Self { address: "127.0.0.1:8080".into(), data_file: "data/app.redb".into(), secure_cookies: false }
+        Self { address: "127.0.0.1:8080".into(), data_file: "data/app.redb".into(), secure_cookies: false, site: String::new() }
     }
 }
 
@@ -92,6 +104,7 @@ pub struct Apps {
     pub uptime: bool,
     pub changes: bool,
     pub links: bool,
+    pub news: bool,
     pub invoices: bool,
     pub crm: bool,
 }
@@ -120,6 +133,7 @@ impl Default for Apps {
             uptime: true,
             changes: true,
             links: true,
+            news: true,
             invoices: true,
             crm: true,
         }
@@ -166,18 +180,59 @@ impl Changes {
     }
 }
 
-#[derive(Debug, Clone, Default, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 #[serde(default, deny_unknown_fields)]
-pub struct Links {
-    /// What short links start with, like "https://go.example.com".
-    pub site: String,
+pub struct News {
+    /// Printed under every newsletter. Many countries require the sender's postal address.
+    pub address: String,
+    pub per_minute: u32,
 }
 
-impl Links {
+impl Default for News {
+    fn default() -> Self {
+        Self { address: String::new(), per_minute: 60 }
+    }
+}
+
+impl News {
     fn check(&self) -> Result<(), String> {
-        let host = self.site.strip_prefix("https://").or_else(|| self.site.strip_prefix("http://")).unwrap_or("");
-        if self.site.is_empty() || (!host.is_empty() && !host.contains(['/', '?', '#', ' ', '@'])) { return Ok(()) }
-        Err("links.site must look like https://go.example.com, with nothing after the name".into())
+        if (1..=1000).contains(&self.per_minute) { Ok(()) } else { Err("news.per_minute must be between 1 and 1000".into()) }
+    }
+}
+
+/// How to send email. The password comes from the environment variable MAIL_PASSWORD.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Mail {
+    pub server: String,
+    pub port: u16,
+    pub security: Security,
+    pub user: String,
+    /// Like "Harbor Café <hello@example.com>".
+    pub from: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Security {
+    Starttls,
+    Tls,
+    /// Only for a mail server on this computer.
+    None,
+}
+
+impl Default for Mail {
+    fn default() -> Self {
+        Self { server: String::new(), port: 587, security: Security::Starttls, user: String::new(), from: String::new() }
+    }
+}
+
+impl Mail {
+    fn check(&self) -> Result<(), String> {
+        if self.security == Security::None && !["", "localhost", "127.0.0.1", "::1"].contains(&self.server.as_str()) {
+            return Err("mail.security can only be \"none\" for a mail server on this computer".into());
+        }
+        Ok(())
     }
 }
 
@@ -222,7 +277,9 @@ impl Config {
         }
         config.uptime.check()?;
         config.changes.check()?;
-        config.links.check()?;
+        config.server.check()?;
+        config.news.check()?;
+        config.mail.check()?;
         config.crm.check()?;
         Ok(config)
     }

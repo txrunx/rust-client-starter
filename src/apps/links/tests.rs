@@ -137,7 +137,7 @@ async fn viewers_look_but_only_editors_change() {
 
 #[tokio::test]
 async fn the_pages_work_from_first_link_to_qr_code() {
-    let s = server_with("[links]\nsite = \"https://go.test\"").await;
+    let s = server_with("[server]\nsite = \"https://go.test\"").await;
     let admin = s.setup().await;
     assert!(s.page(&admin, "/links").await.1.contains("No links yet"));
     let (status, _) = s.send_form(&admin, "/links/new", "url=nope&name=Menu&code=menu&until=").await;

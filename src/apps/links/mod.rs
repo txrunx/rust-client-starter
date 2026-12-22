@@ -14,6 +14,7 @@ use crate::date::Date;
 use crate::db::{require, Reader, Writer};
 use crate::error::{AppError, Result};
 use crate::input::{check_url, required, text};
+use crate::ui::site;
 use crate::{now_ms, App};
 use axum::extract::{Path, State};
 use axum::http::{header, HeaderMap};
@@ -117,16 +118,6 @@ fn random_code() -> Result<String> {
     getrandom::fill(&mut bytes).map_err(AppError::internal)?;
     // 32 letters divide 256 evenly, so each one is equally likely.
     Ok(bytes.iter().map(|b| char::from(CODE_LETTERS[usize::from(b % 32)])).collect())
-}
-
-/// What short links start with: the setting, or the address this page was opened with.
-fn site(app: &App, headers: &HeaderMap) -> String {
-    if !app.config.links.site.is_empty() {
-        return app.config.links.site.clone();
-    }
-    let scheme = if app.config.server.secure_cookies { "https" } else { "http" };
-    let host = headers.get(header::HOST).and_then(|h| h.to_str().ok()).unwrap_or(&app.config.server.address);
-    format!("{scheme}://{host}")
 }
 
 type Counted = (u64, u8, String, String);

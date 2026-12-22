@@ -17,12 +17,12 @@ Each of these also has its own repository, linked in the [README](README.md).
 | Invoice Ninja † | Clients, invoices, PDF, part payments, client links, spreadsheet export |
 | Twenty † | People, clients, deal board, notes, follow-ups, won deal to invoice |
 | Dub † | Short links, QR codes, clicks per day, devices and sources |
+| Listmonk † | Lists, confirmed sign-up, newsletters, unsubscribe, refused addresses |
 
 ## 1. Small apps that clients ask for
 
 | Inspired by | First version |
 |---|---|
-| Listmonk † | Contacts, lists, email campaigns |
 | Formbricks † | Surveys and results |
 | Typebot † | Chat-style forms |
 | Documenso † | Send a PDF and collect signatures |
