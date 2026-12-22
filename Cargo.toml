@@ -3,15 +3,16 @@ name = "client-starter"
 version = "0.1.0"
 edition = "2021"
 publish = false
-description = "Ready-made client dashboard in Rust: CRM, invoicing, newsletters, surveys, chat forms, short links, uptime and page tracking"
+description = "Ready-made client dashboard in Rust: CRM, invoicing, newsletters, surveys, chat forms, document signing, short links, uptime and page tracking"
 
 [dependencies]
 argon2 = "0.6"
-axum = "0.8"
+axum = { version = "0.8", features = ["multipart"] }
 ego-tree = "0.11"
 encoding_rs = "0.8"
 getrandom = "0.3"
 lettre = { version = "0.11.26", default-features = false, features = ["builder", "smtp-transport", "pool", "tokio1", "tokio1-native-tls"] }
+lopdf = { version = "0.48", default-features = false }
 maud = { version = "0.27", features = ["axum"] }
 pdf-writer = "0.16"
 png = "0.18.1"
@@ -40,4 +41,5 @@ opt-level = 3
 opt-level = 3
 
 [dev-dependencies]
+reqwest = { version = "0.13", default-features = false, features = ["multipart"] }
 rqrr = { version = "0.11.0", default-features = false }

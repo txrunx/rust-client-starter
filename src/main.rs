@@ -11,6 +11,7 @@ mod export;
 mod input;
 mod jobs;
 mod mail;
+mod paper;
 mod money;
 mod public_web;
 #[cfg(test)]

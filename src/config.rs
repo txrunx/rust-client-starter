@@ -114,6 +114,7 @@ pub struct Apps {
     pub news: bool,
     pub surveys: bool,
     pub chats: bool,
+    pub signing: bool,
     pub invoices: bool,
     pub crm: bool,
 }
@@ -132,6 +133,7 @@ impl Apps {
             self.uptime,
             self.changes,
             self.chats,
+            self.signing,
         ];
         users.contains(&true)
     }
@@ -146,6 +148,7 @@ impl Default for Apps {
             news: true,
             surveys: true,
             chats: true,
+            signing: true,
             invoices: true,
             crm: true,
         }

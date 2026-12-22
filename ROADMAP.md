@@ -20,14 +20,9 @@ Each of these also has its own repository, linked in the [README](README.md).
 | Listmonk † | Lists, confirmed sign-up, newsletters, unsubscribe, refused addresses |
 | Formbricks † | Surveys by link, five kinds of questions, results, spreadsheet export |
 | Typebot † | Chats that ask one question at a time, branches, unfinished answers, alerts |
+| Documenso † | Send a PDF by email, collect signatures, signature page, declined and cancelled |
 
-## 1. Small apps that clients ask for
-
-| Inspired by | First version |
-|---|---|
-| Documenso † | Send a PDF and collect signatures |
-
-## 2. Business systems
+## 1. Business systems
 
 | Inspired by | First version |
 |---|---|
@@ -40,7 +35,7 @@ Each of these also has its own repository, linked in the [README](README.md).
 | Traccar | Device positions on a map, starting with the most used trackers |
 | ActivityWatch † | Time spent per app |
 
-## 3. Automation and data
+## 2. Automation and data
 
 | Inspired by | First version |
 |---|---|
@@ -51,7 +46,7 @@ Each of these also has its own repository, linked in the [README](README.md).
 | OpenSEO, Elmo | Site audits and search or AI visibility |
 | Agent Reach | Web and social reading tools for agents |
 
-## 4. AI apps
+## 3. AI apps
 
 | Inspired by | First version |
 |---|---|
