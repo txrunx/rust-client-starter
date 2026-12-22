@@ -1,0 +1,75 @@
+# Roadmap: everything in Rust
+
+The goal is a Rust version of each project below, on top of this starter.
+
+**How each one is built:** its main features are written fresh in Rust, one working slice at a time. Source code is not copied or translated from the original, because a translation stays under the original license. Projects marked † have licenses with extra limits, so check them before reusing any of their code, names or logos.
+
+A first version covers the features named here, not everything the original does.
+
+## Done
+
+| Inspired by | First version |
+|---|---|
+| Uptime Kuma | Website and port checks, history, outages, alerts, public status page |
+
+## 1. Small apps that clients ask for
+
+| Inspired by | First version |
+|---|---|
+| changedetection.io | Watch a page, show what changed, send an alert |
+| Dub † | Short links with click counts |
+| Listmonk † | Contacts, lists, email campaigns |
+| Formbricks † | Surveys and results |
+| Typebot † | Chat-style forms |
+| Invoice Ninja † | Clients, invoices, PDF, payment status |
+| Documenso † | Send a PDF and collect signatures |
+
+## 2. Business systems
+
+| Inspired by | First version |
+|---|---|
+| Twenty † | Contacts, companies, deals |
+| Chatwoot † | Shared inbox and website chat |
+| Frappe HR † | Employees, leave, attendance |
+| InvenTree | Parts, stock, suppliers |
+| Paperless-ngx † | Upload, search and tag documents |
+| Postiz † | Plan and publish social posts |
+| Metabase † | Connect a database, save questions, build dashboards |
+| Traccar | Device positions on a map, starting with the most used trackers |
+| ActivityWatch † | Time spent per app |
+
+## 3. Automation and data
+
+| Inspired by | First version |
+|---|---|
+| Activepieces † | Triggers and steps in a visual flow |
+| Firecrawl †, Scrapling | Turn websites into clean text and data |
+| Browser Use | An AI agent that drives a browser |
+| Treg | One gateway for many APIs |
+| OpenSEO, Elmo | Site audits and search or AI visibility |
+| Agent Reach | Web and social reading tools for agents |
+
+## 4. AI apps
+
+| Inspired by | First version |
+|---|---|
+| Dify † | Chat apps with documents and tools |
+| Open Notebook, DeepTutor | Ask questions about your own sources |
+| Docling | Documents to clean text |
+| Presenton | Slides from a prompt |
+| OpenMausBot | Assistant bot |
+| Pipecat | Live voice conversations |
+| WhisperX, Voice Studio † | Transcripts and speech |
+| OpenShorts, OpenMontage †, HyperFrames | Video clips and editing |
+| Text-to-CAD | 3D models from a description |
+| Frigate | Camera recording and object detection |
+| ComfyUI † | Image generation flows |
+
+The app around each AI model can be all Rust. The models themselves are data files, and the fastest programs that run them are often C++ underneath.
+
+## No rewrite needed
+
+| Project | Why |
+|---|---|
+| Impeccable | Already mostly Rust |
+| Security Audit Skill, Knowledge Work Plugins, Financial Services | Mainly written instructions for AI agents, not apps |
