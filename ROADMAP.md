@@ -22,12 +22,12 @@ Each of these also has its own repository, linked in the [README](README.md).
 | Typebot † | Chats that ask one question at a time, branches, unfinished answers, alerts |
 | Documenso † | Send a PDF by email, collect signatures, signature page, declined and cancelled |
 | Chatwoot † | Website chat, shared inbox, saved answers, notes, answers by email |
+| Frappe HR † | Staff records, leave requests and approval, calendar, working hours, spreadsheets |
 
 ## 1. Business systems
 
 | Inspired by | First version |
 |---|---|
-| Frappe HR † | Employees, leave, attendance |
 | InvenTree | Parts, stock, suppliers |
 | Paperless-ngx † | Upload, search and tag documents |
 | Postiz † | Plan and publish social posts |

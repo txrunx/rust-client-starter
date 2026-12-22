@@ -123,6 +123,7 @@ pub struct Apps {
     pub chats: bool,
     pub signing: bool,
     pub inbox: bool,
+    pub staff: bool,
     pub invoices: bool,
     pub crm: bool,
 }
@@ -143,6 +144,7 @@ impl Apps {
             self.chats,
             self.signing,
             self.inbox,
+            self.staff,
         ];
         users.contains(&true)
     }
@@ -159,6 +161,7 @@ impl Default for Apps {
             chats: true,
             signing: true,
             inbox: true,
+            staff: true,
             invoices: true,
             crm: true,
         }

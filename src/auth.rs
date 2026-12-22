@@ -122,6 +122,16 @@ pub fn editors(r: &Reader) -> Result<Vec<(u64, String)>> {
     Ok(users.into_iter().filter(|u| u.role >= Role::Editor).map(|u| (u.id, u.name)).collect())
 }
 
+/// Id, name and email of everyone who can sign in.
+pub fn accounts(r: &Reader) -> Result<Vec<(u64, String)>> {
+    let users: Vec<User> = r.list(USERS)?;
+    Ok(users.into_iter().map(|u| (u.id, format!("{} ({})", u.name, u.email))).collect())
+}
+
+pub fn is_account(w: &Writer, id: u64) -> Result<bool> {
+    Ok(w.get::<User>(USERS, id)?.is_some())
+}
+
 pub fn is_editor(w: &Writer, id: u64) -> Result<bool> {
     Ok(w.get::<User>(USERS, id)?.is_some_and(|u| u.role >= Role::Editor))
 }

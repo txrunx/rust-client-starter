@@ -9,6 +9,7 @@ pub mod invoices;
 pub mod links;
 pub mod news;
 pub mod signing;
+pub mod staff;
 pub mod surveys;
 pub mod uptime;
 
@@ -52,6 +53,7 @@ pub fn create_tables(w: &Writer) -> Result<()> {
     chats::create_tables(w)?;
     signing::create_tables(w)?;
     inbox::create_tables(w)?;
+    staff::create_tables(w)?;
     Ok(())
 }
 
@@ -80,6 +82,9 @@ pub fn routes(config: &Config) -> Router<App> {
     }
     if config.apps.inbox {
         router = router.merge(inbox::routes());
+    }
+    if config.apps.staff {
+        router = router.merge(staff::routes());
     }
     if config.apps.crm {
         router = router.merge(crm::routes());
@@ -123,6 +128,9 @@ pub fn menu(config: &Config) -> Vec<(&'static str, &'static str, Role)> {
     }
     if config.apps.inbox {
         menu.push(inbox::MENU);
+    }
+    if config.apps.staff {
+        menu.extend(staff::MENU);
     }
     if config.apps.crm {
         menu.extend(crm::MENU);

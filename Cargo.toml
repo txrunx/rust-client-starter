@@ -3,7 +3,7 @@ name = "client-starter"
 version = "0.1.0"
 edition = "2021"
 publish = false
-description = "Ready-made client dashboard in Rust: CRM, invoicing, newsletters, surveys, chat forms, document signing, shared inbox, short links, uptime and page tracking"
+description = "Ready-made client dashboard in Rust: CRM, invoicing, newsletters, surveys, chat forms, document signing, shared inbox, staff records, short links, uptime and page tracking"
 
 [dependencies]
 argon2 = "0.6"

@@ -59,7 +59,7 @@ label .small { font-weight: 400; display: block; }
 input:not([type=checkbox], [type=radio]), select, textarea { display: block; width: 100%; min-height: 40px; margin-top: .3rem; padding: .45rem .65rem; border: 1px solid var(--idle); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; }
 label.check { display: flex; gap: .6rem; align-items: flex-start; }
 label.check input { width: 18px; height: 18px; margin: .2rem 0 0; accent-color: var(--primary); flex: none; }
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 1rem; }
 .error { color: var(--danger-text); margin-bottom: 1rem; }
 .error:empty { display: none; }
 
@@ -215,3 +215,8 @@ input[type="file"] { padding: .6rem; }
 .messages { display: block; width: 100%; height: 46vh; min-height: 220px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); margin-bottom: 1rem; }
 .inbox-tabs { flex-wrap: wrap; margin-bottom: 1rem; }
 .beside { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 1.25rem; align-items: start; } @media (max-width: 900px) { .beside { grid-template-columns: minmax(0, 1fr); } }
+.request { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; justify-content: space-between; align-items: center; padding: .8rem 0; border-top: 1px solid var(--line); } .request > div { flex: 1 1 300px; } .request input { width: 180px; margin: 0; }
+.week { border: 0; padding: 0; margin: 0 0 1rem; display: flex; flex-wrap: wrap; gap: .25rem 1rem; } .week legend { font-weight: 550; padding: 0; margin-bottom: .35rem; } .week label { margin: 0; }
+.month { table-layout: fixed; min-width: 640px; } .month th, .month td { text-align: center; font-size: .76rem; border: 1px solid var(--line); } .month th, .month td { padding: .3rem 0; } .month th:first-child { text-align: left; padding: .3rem .4rem; width: 96px; overflow-wrap: anywhere; position: sticky; left: 0; background: var(--surface); } .month th a { color: var(--text); text-decoration: none; }
+.month .today { background: var(--primary); color: var(--on-primary); } .month .free { background: var(--line); } .month [class^="is-"] { font-weight: 700; color: #fff; background: #5b6472; } .month .is-holiday { background: #1d6fd1; } .month .is-sick { background: #b3401f; } .month .asked { font-weight: 700; outline: 2px dashed var(--muted); outline-offset: -3px; }
+.shifts td:not(:nth-child(6)) { white-space: nowrap; }

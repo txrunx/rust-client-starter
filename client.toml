@@ -27,6 +27,7 @@ surveys = true                 # questions and answers
 chats = true                   # forms that ask one question at a time
 signing = true                 # PDFs that people sign online
 inbox = true                   # website chat that the team answers together
+staff = true                   # staff records, leave and working hours
 crm = true                     # people, deals, notes and follow-ups
 invoices = true                # invoices and payments
 

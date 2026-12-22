@@ -28,6 +28,20 @@ impl Date {
         Self(self.0 - i64::from(days))
     }
 
+    /// When this day begins in the client's time zone.
+    pub fn start_ms(self, config: &Config) -> u64 {
+        ((self.0 * 1440 - config.client.utc_offset.0) * 60_000).max(0) as u64
+    }
+
+    /// 0 is Monday.
+    pub fn weekday(self) -> usize {
+        (self.0 + 3).rem_euclid(7) as usize
+    }
+
+    pub fn month_start(self) -> Self {
+        Self(self.0 - self.parts().2 + 1)
+    }
+
     /// Year, month (1 to 12) and day. The standard days-to-date formula.
     pub fn parts(self) -> (i64, usize, i64) {
         let days = self.0 + 719_468;
