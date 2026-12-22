@@ -11,12 +11,12 @@ A first version covers the features named here, not everything the original does
 | Inspired by | First version |
 |---|---|
 | Uptime Kuma | Website and port checks, history, outages, alerts, public status page |
+| changedetection.io | Page versions, comparison, page parts, ignored lines, alerts |
 
 ## 1. Small apps that clients ask for
 
 | Inspired by | First version |
 |---|---|
-| changedetection.io | Watch a page, show what changed, send an alert |
 | Dub † | Short links with click counts |
 | Listmonk † | Contacts, lists, email campaigns |
 | Formbricks † | Surveys and results |

@@ -1,5 +1,6 @@
 //! Every app lives in its own folder here and is switched on in `client.toml`.
 
+pub mod changes;
 pub mod uptime;
 
 use crate::auth::Role;
@@ -11,6 +12,9 @@ pub fn menu(config: &Config) -> Vec<(&'static str, &'static str, Role)> {
     let mut menu = Vec::new();
     if config.apps.uptime {
         menu.extend(uptime::MENU);
+    }
+    if config.apps.changes {
+        menu.extend(changes::MENU);
     }
     menu
 }

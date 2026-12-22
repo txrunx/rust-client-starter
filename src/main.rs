@@ -1,11 +1,14 @@
+mod alerts;
 mod apps;
 mod auth;
 mod config;
 mod db;
 mod error;
+mod jobs;
 #[cfg(test)]
 mod tests;
 mod ui;
+mod web;
 
 use axum::extract::{Request, State};
 use axum::http::{header, HeaderName, HeaderValue, StatusCode};
@@ -27,7 +30,10 @@ pub struct Inner {
     pub limiter: auth::LoginLimiter,
     pub hash_slots: Semaphore,
     pub dummy_hash: String,
-    pub uptime: apps::uptime::Engine,
+    /// For sending alerts and for checks that only report success or failure.
+    pub http: reqwest::Client,
+    pub uptime: Arc<jobs::Jobs>,
+    pub changes: apps::changes::Engine,
 }
 
 pub type App = Arc<Inner>;
@@ -40,9 +46,11 @@ pub fn build_app(config: Config, logo: Option<Logo>) -> Result<App, String> {
     let db = db::Db::open(&config.server.data_file)?;
     db.write(|w| {
         auth::create_tables(w)?;
-        apps::uptime::create_tables(w)
+        apps::uptime::create_tables(w)?;
+        apps::changes::create_tables(w)
     })
     .map_err(|e| e.message)?;
+    let changes = apps::changes::Engine::new(&config)?;
     Ok(Arc::new(Inner {
         config,
         logo,
@@ -50,7 +58,9 @@ pub fn build_app(config: Config, logo: Option<Logo>) -> Result<App, String> {
         limiter: Default::default(),
         hash_slots: Semaphore::new(4),
         dummy_hash: auth::dummy_hash(),
-        uptime: apps::uptime::Engine::new()?,
+        http: web::open_client()?,
+        uptime: jobs::Jobs::new(32),
+        changes,
     }))
 }
 
@@ -59,9 +69,13 @@ pub fn router(app: App) -> Router {
         .route("/logo", get(logo))
         .route("/theme.css", get(ui::theme))
         .route("/assets/app.css", get(stylesheet))
-        .merge(auth::routes());
+        .merge(auth::routes())
+        .merge(alerts::routes());
     if app.config.apps.uptime {
         router = router.merge(apps::uptime::routes(&app.config));
+    }
+    if app.config.apps.changes {
+        router = router.merge(apps::changes::routes());
     }
     router
         .layer(axum::middleware::from_fn(refuse_other_sites))
@@ -127,6 +141,9 @@ async fn security_headers(mut response: Response) -> Response {
 pub fn start_jobs(app: &App) {
     if app.config.apps.uptime {
         tokio::spawn(apps::uptime::run_scheduler(app.clone()));
+    }
+    if app.config.apps.changes {
+        tokio::spawn(apps::changes::run_scheduler(app.clone()));
     }
     let app = app.clone();
     tokio::spawn(async move {

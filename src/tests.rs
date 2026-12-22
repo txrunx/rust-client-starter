@@ -15,9 +15,9 @@ use std::time::Duration;
 const PASSWORD: &str = "correct horse battery";
 static NEXT: AtomicU16 = AtomicU16::new(0);
 
-struct Server {
-    url: String,
-    app: App,
+pub struct Server {
+    pub url: String,
+    pub app: App,
     folder: PathBuf,
 }
 
@@ -28,17 +28,21 @@ impl Drop for Server {
     }
 }
 
-async fn listen(router: Router) -> String {
+pub async fn listen(router: Router) -> String {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();
     tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
     address.to_string()
 }
 
-async fn server() -> Server {
+pub async fn server() -> Server {
+    server_with("[uptime]\npublic_status_page = true").await
+}
+
+pub async fn server_with(settings: &str) -> Server {
     let n = NEXT.fetch_add(1, Ordering::Relaxed);
     let folder = std::env::temp_dir().join(format!("client-starter-test-{}-{n}", std::process::id()));
-    let mut config = Config::parse("[client]\nname = \"Test\"\n[uptime]\npublic_status_page = true").unwrap();
+    let mut config = Config::parse(&format!("[client]\nname = \"Test\"\n{settings}")).unwrap();
     config.server.data_file = folder.join("test.redb");
     let app = build_app(config, None).unwrap();
     let url = format!("http://{}", listen(router(app.clone())).await);
@@ -46,7 +50,7 @@ async fn server() -> Server {
 }
 
 impl Server {
-    async fn call(&self, cookie: &str, method: Method, path: &str, body: Value) -> (u16, Value, String) {
+    pub async fn call(&self, cookie: &str, method: Method, path: &str, body: Value) -> (u16, Value, String) {
         let mut request = reqwest::Client::new().request(method, format!("{}{path}", self.url)).header("cookie", cookie);
         if !body.is_null() {
             request = request.json(&body);
@@ -58,44 +62,44 @@ impl Server {
         (status, response.json().await.unwrap_or(Value::Null), cookie)
     }
     /// Doesn't follow redirects, so tests see exactly what each address answers.
-    fn request(&self, cookie: &str, method: Method, path: &str) -> reqwest::RequestBuilder {
+    pub fn request(&self, cookie: &str, method: Method, path: &str) -> reqwest::RequestBuilder {
         let client = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).build().unwrap();
         client.request(method, format!("{}{path}", self.url)).header("cookie", cookie)
     }
     /// Opens a page the way a browser does, following redirects.
-    async fn page(&self, cookie: &str, path: &str) -> (u16, String) {
+    pub async fn page(&self, cookie: &str, path: &str) -> (u16, String) {
         let response = reqwest::Client::new().get(format!("{}{path}", self.url)).header("cookie", cookie).send().await.unwrap();
         (response.status().as_u16(), response.text().await.unwrap())
     }
-    async fn send_form(&self, cookie: &str, path: &str, form: &'static str) -> (u16, String) {
+    pub async fn send_form(&self, cookie: &str, path: &str, form: &'static str) -> (u16, String) {
         let response = self.request(cookie, Method::POST, path)
             .header("content-type", "application/x-www-form-urlencoded").body(form).send().await.unwrap();
         let cookie = response.headers().get("set-cookie").map_or("", |v| v.to_str().unwrap()).split(';').next().unwrap();
         (response.status().as_u16(), cookie.to_owned())
     }
-    async fn setup(&self) -> String {
+    pub async fn setup(&self) -> String {
         let body = json!({ "name": "Ann", "email": "ann@example.com", "password": PASSWORD });
         let (status, _, cookie) = self.call("", Method::POST, "/api/setup", body).await;
         assert_eq!(status, 200);
         cookie
     }
-    async fn login(&self, email: &str, password: &str) -> (u16, String) {
+    pub async fn login(&self, email: &str, password: &str) -> (u16, String) {
         let body = json!({ "email": email, "password": password });
         let (status, _, cookie) = self.call("", Method::POST, "/api/login", body).await;
         (status, cookie)
     }
-    async fn add_user(&self, admin: &str, role: &str) -> String {
+    pub async fn add_user(&self, admin: &str, role: &str) -> String {
         let email = format!("{role}@example.com");
         let body = json!({ "name": role, "email": email, "role": role, "password": PASSWORD });
         assert_eq!(self.call(admin, Method::POST, "/api/users", body).await.0, 200);
         self.login(&email, PASSWORD).await.1
     }
-    async fn add_monitor(&self, cookie: &str, changes: Value) -> u64 {
+    pub async fn add_monitor(&self, cookie: &str, changes: Value) -> u64 {
         let (status, body, _) = self.call(cookie, Method::POST, "/api/uptime/monitors", monitor(changes)).await;
         assert_eq!(status, 200, "{body}");
         body["id"].as_u64().unwrap()
     }
-    async fn check(&self, cookie: &str, id: u64) -> Value {
+    pub async fn check(&self, cookie: &str, id: u64) -> Value {
         let (status, body, _) =
             self.call(cookie, Method::POST, &format!("/api/uptime/monitors/{id}/check"), Value::Null).await;
         assert_eq!(status, 200, "{body}");
@@ -178,7 +182,7 @@ async fn signed_out_visitors_get_nothing() {
     let s = server().await;
     s.setup().await;
     for path in ["/api/me", "/api/users", "/api/uptime/monitors", "/api/uptime/monitors/1/history",
-        "/api/uptime/incidents", "/api/uptime/alerts"] {
+        "/api/uptime/incidents", "/api/alerts"] {
         assert_eq!(s.call("session=forged", Method::GET, path, Value::Null).await.0, 401, "{path}");
     }
 }
@@ -197,11 +201,11 @@ async fn roles_limit_what_people_can_do() {
         let body = if method == Method::PUT { monitor(json!({})) } else { Value::Null };
         assert_eq!(s.call(&viewer, method, path, body).await.0, 403, "{path}");
     }
-    for path in ["/api/users", "/api/uptime/alerts"] {
+    for path in ["/api/users", "/api/alerts"] {
         assert_eq!(s.call(&editor, Method::GET, path, Value::Null).await.0, 403, "{path}");
     }
     assert_eq!(s.call(&editor, Method::DELETE, "/api/users/1", Value::Null).await.0, 403);
-    assert_eq!(s.call(&editor, Method::POST, "/api/uptime/alerts/test", Value::Null).await.0, 403);
+    assert_eq!(s.call(&editor, Method::POST, "/api/alerts/test", Value::Null).await.0, 403);
 }
 
 #[tokio::test]
@@ -258,7 +262,7 @@ async fn pages_work_from_first_visit_to_outage() {
     let list = s.page(&cookie, "/uptime").await.1;
     assert!(list.contains("&lt;b&gt;Shop&lt;/b&gt;") && !list.contains("<b>Shop"), "names are shown as text");
     assert!(list.contains("Down"));
-    for path in ["/uptime/1", "/uptime/1?hours=1", "/uptime/1/edit", "/uptime/1/delete", "/uptime/outages", "/uptime/alerts",
+    for path in ["/uptime/1", "/uptime/1?hours=1", "/uptime/1/edit", "/uptime/1/delete", "/uptime/outages", "/alerts",
         "/users", "/users/new", "/users/1/edit", "/account", "/status"] {
         let (status, body) = s.page(&cookie, path).await;
         assert_eq!(status, 200, "{path}");
@@ -285,10 +289,10 @@ async fn pages_respect_roles() {
     s.add_monitor(&admin, json!({})).await;
     let viewer = s.add_user(&admin, "viewer").await;
     assert_eq!(s.page(&viewer, "/uptime").await.0, 200);
-    for path in ["/users", "/users/new", "/users/1/edit", "/uptime/new", "/uptime/1/edit", "/uptime/1/delete", "/uptime/alerts"] {
+    for path in ["/users", "/users/new", "/users/1/edit", "/uptime/new", "/uptime/1/edit", "/uptime/1/delete", "/alerts"] {
         assert_eq!(s.page(&viewer, path).await.0, 403, "{path}");
     }
-    for path in ["/uptime/1/delete", "/uptime/1/check", "/uptime/1/pause", "/users/1/delete", "/uptime/alerts/test"] {
+    for path in ["/uptime/1/delete", "/uptime/1/check", "/uptime/1/pause", "/users/1/delete", "/alerts/test"] {
         assert_eq!(s.send_form(&viewer, path, "").await.0, 403, "{path}");
     }
 }
@@ -304,7 +308,7 @@ async fn a_monitor_goes_down_after_its_retries_then_recovers_with_alerts() {
     let s = server().await;
     let admin = s.setup().await;
     let alerts = json!({ "enabled": true, "format": "json", "url": format!("http://{hook}/") });
-    assert_eq!(s.call(&admin, Method::PUT, "/api/uptime/alerts", alerts).await.0, 200);
+    assert_eq!(s.call(&admin, Method::PUT, "/api/alerts", alerts).await.0, 200);
     let id = s.add_monitor(&admin, json!({ "target": format!("http://{site}/"), "retries": 1 })).await;
 
     assert_eq!(s.check(&admin, id).await["state"]["status"], "up");

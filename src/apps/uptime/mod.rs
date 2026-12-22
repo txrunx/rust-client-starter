@@ -1,6 +1,5 @@
 //! Uptime monitor: checks sites and ports on a schedule, keeps history, sends alerts.
 
-mod alerts;
 mod chart;
 mod pages;
 mod probe;
@@ -11,7 +10,10 @@ use crate::auth::{Role, User};
 use crate::config::Config;
 use crate::db::{require, Reader, Writer};
 use crate::error::{AppError, Result};
-use crate::{now_ms, App};
+use crate::jobs::Claim;
+use crate::ui::duration;
+use crate::web::check_url;
+use crate::{alerts, now_ms, App};
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::routing::{get, post, put};
@@ -20,10 +22,8 @@ use probe::Outcome;
 use redb::{ReadableTable, TableDefinition};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::collections::{HashMap, HashSet};
-use std::sync::Mutex;
+use std::collections::HashMap;
 use std::time::Duration;
-use tokio::sync::Semaphore;
 
 const MONITORS: &str = "uptime_monitors";
 const STATES: &str = "uptime_states";
@@ -125,53 +125,10 @@ pub enum Change {
     Recovered { down_ms: u64 },
 }
 
-pub struct Engine {
-    http: reqwest::Client,
-    running: Mutex<HashSet<u64>>,
-    slots: Semaphore,
-}
-
-impl Engine {
-    pub fn new() -> std::result::Result<Self, String> {
-        let http = reqwest::Client::builder()
-            .user_agent(concat!("client-starter-uptime/", env!("CARGO_PKG_VERSION")))
-            // Every check opens a new connection, or it would miss a server that stopped accepting them.
-            .pool_max_idle_per_host(0)
-            .build()
-            .map_err(|e| format!("cannot start the HTTP client: {e}"))?;
-        Ok(Self { http, running: Default::default(), slots: Semaphore::new(32) })
-    }
-}
-
-/// Holds a monitor while it is being checked, so checks of it never overlap.
-struct Claim {
-    app: App,
-    id: u64,
-}
-
-impl Claim {
-    fn take(app: &App, id: u64) -> Option<Self> {
-        let free = app.uptime.running.lock().unwrap().insert(id);
-        free.then(|| Self { app: app.clone(), id })
-    }
-}
-
-impl Drop for Claim {
-    fn drop(&mut self) {
-        self.app.uptime.running.lock().unwrap().remove(&self.id);
-    }
-}
-
 pub fn create_tables(w: &Writer) -> Result<()> {
     w.0.open_table(CHECKS)?;
     w.0.open_table(DAILY)?;
     Ok(())
-}
-
-pub(crate) fn check_url(url: &str) -> Result<()> {
-    let ok = url.len() <= 2000
-        && reqwest::Url::parse(url).is_ok_and(|u| matches!(u.scheme(), "http" | "https") && u.has_host());
-    if ok { Ok(()) } else { Err(AppError::invalid("Enter a full address starting with http:// or https://")) }
 }
 
 impl MonitorSettings {
@@ -281,14 +238,17 @@ fn close_incident(w: &Writer, state: &mut MonitorState, now: u64) -> Result<u64>
     Ok(now.saturating_sub(incident.started))
 }
 
-async fn check_now(claim: Claim, monitor: Monitor) -> Result<()> {
-    let app = claim.app.clone();
-    let _slot = app.uptime.slots.acquire().await.map_err(AppError::internal)?;
-    let outcome = probe::probe(&app.uptime.http, &monitor).await;
+async fn check_now(app: App, claim: Claim, monitor: Monitor) -> Result<()> {
+    let _turn = claim.turn().await?;
+    let outcome = probe::probe(&app.http, &monitor).await;
     let change = app.db.write(|w| record(w, &monitor, &outcome, now_ms()))?;
-    drop(claim);
-    if let Some(change) = change {
-        tokio::spawn(alerts::notify(app.clone(), monitor, change));
+    let (name, target) = (&monitor.name, &monitor.target);
+    match change {
+        Some(Change::WentDown { reason }) => alerts::send(&app, "down", format!("DOWN: {name} ({target}). {reason}")),
+        Some(Change::Recovered { down_ms }) => {
+            alerts::send(&app, "up", format!("UP: {name} ({target}) is back after {}", duration(down_ms)));
+        }
+        None => {}
     }
     Ok(())
 }
@@ -317,8 +277,8 @@ pub async fn run_scheduler(app: App) {
             if !is_due(&monitor, &state, now) {
                 continue;
             }
-            if let Some(claim) = Claim::take(&app, monitor.id) {
-                tokio::spawn(check_now(claim, monitor));
+            if let Some(claim) = app.uptime.claim(monitor.id) {
+                tokio::spawn(check_now(app.clone(), claim, monitor));
             }
         }
     }
@@ -469,9 +429,10 @@ async fn check(State(app): State<App>, user: User, Path(id): Path<u64>) -> Resul
     if !monitor.active {
         return Err(AppError::invalid("This monitor is paused"));
     }
-    let claim = Claim::take(&app, id)
+    let claim = app.uptime
+        .claim(id)
         .ok_or_else(|| AppError::new(StatusCode::CONFLICT, "A check is already running"))?;
-    check_now(claim, monitor).await?;
+    check_now(app.clone(), claim, monitor).await?;
     app.db.read(|r| load_summary(r, id)).map(Json)
 }
 
@@ -549,23 +510,6 @@ async fn incidents(State(app): State<App>, _user: User) -> Result<Json<Vec<Incid
     })
 }
 
-async fn get_alerts(State(app): State<App>, user: User) -> Result<Json<Value>> {
-    user.need(Role::Admin)?;
-    let (settings, last) = alerts::load(&app)?;
-    Ok(Json(json!({ "settings": settings, "last_delivery": last })))
-}
-
-async fn save_alerts(State(app): State<App>, user: User, Json(body): Json<alerts::Settings>) -> Result<Json<Value>> {
-    user.need(Role::Admin)?;
-    alerts::save(&app, body)?;
-    Ok(Json(json!({ "ok": true })))
-}
-
-async fn test_alert(State(app): State<App>, user: User) -> Result<Json<alerts::Delivery>> {
-    user.need(Role::Admin)?;
-    Ok(Json(alerts::send_test(&app).await?))
-}
-
 #[derive(Serialize)]
 struct PublicMonitor {
     name: String,
@@ -595,8 +539,6 @@ pub fn routes(config: &Config) -> Router<App> {
         .route("/api/uptime/monitors/{id}/check", post(check))
         .route("/api/uptime/monitors/{id}/history", get(history))
         .route("/api/uptime/incidents", get(incidents))
-        .route("/api/uptime/alerts", get(get_alerts).put(save_alerts))
-        .route("/api/uptime/alerts/test", post(test_alert))
         .merge(pages::routes());
     if !config.uptime.public_status_page {
         return router;

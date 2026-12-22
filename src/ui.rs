@@ -79,7 +79,7 @@ pub struct Page<'a> {
 impl Page<'_> {
     pub fn show(&self, app: &App, user: &User, body: Markup) -> Markup {
         let mut menu = apps::menu(&app.config);
-        menu.extend([("/users", "Users", Role::Admin), ("/account", "Account", Role::Viewer)]);
+        menu.extend([("/alerts", "Alerts", Role::Admin), ("/users", "Users", Role::Admin), ("/account", "Account", Role::Viewer)]);
         html! { (DOCTYPE) html lang="en" {
             (head_tags(&format!("{} · {}", self.title, app.config.client.name), self.refresh_secs))
             body { div class="shell" {
@@ -121,6 +121,11 @@ pub fn error_text(message: &str) -> Markup {
 
 pub fn stat(label: &str, value: &str) -> Markup {
     html! { div class="card" { p class="muted small" { (label) } p class="stat" { (value) } } }
+}
+
+/// A status with an icon, so it never depends on colour alone.
+pub fn badge(class: &str, icon: &str, text: &str) -> Markup {
+    html! { span class={ "badge " (class) } { i aria-hidden="true" { (icon) } (text) } }
 }
 
 /// One labelled input. Start with `field`, then set what differs.
@@ -183,6 +188,10 @@ pub fn select(label: &str, name: &str, options: &[(&str, &str)], chosen: &str) -
     html! { label { (label) select name=(name) {
         @for (value, text) in options { option value=(value) selected[*value == chosen] { (text) } }
     } } }
+}
+
+pub fn textarea(label: &str, name: &str, value: &str, hint: &str) -> Markup {
+    html! { label { (label) span class="muted small" { (hint) } textarea name=(name) rows="3" { (value) } } }
 }
 
 pub fn checkbox(label: &str, name: &str, checked: bool) -> Markup {

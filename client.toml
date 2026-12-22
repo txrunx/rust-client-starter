@@ -18,7 +18,12 @@ secure_cookies = false         # set to true when served over HTTPS
 
 [apps]
 uptime = true
+changes = true                 # page change tracker
 
 [uptime]
 public_status_page = true      # /status shows only monitors marked public
 keep_days = 90
+
+[changes]
+keep_versions = 50             # per page
+allow_private_addresses = false # true lets editors track pages inside your network

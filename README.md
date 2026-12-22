@@ -1,6 +1,6 @@
 # Rust Client Starter
 
-A ready-made client dashboard written in Rust. Change one settings file and you have a branded site with sign-in, roles and a working uptime monitor.
+A ready-made client dashboard written in Rust. Change one settings file and you have a branded site with sign-in, roles, an uptime monitor and a page change tracker.
 
 ![The uptime page](docs/uptime.jpg)
 
@@ -9,9 +9,12 @@ A ready-made client dashboard written in Rust. Change one settings file and you 
 - **Sign-in and roles:** viewer, editor and admin.
 - **Branding:** name, logo, colours and time zone, all in `client.toml`.
 - **Uptime monitor:** checks websites and ports on a schedule, keeps history, and lists outages. It is inspired by Uptime Kuma and written from scratch.
-- **Alerts:** Slack, Discord or any JSON webhook.
+- **Page change tracker:** reads web pages on a schedule, keeps versions and shows what changed. It can watch one part of a page, ignore noisy lines, and alert only on certain words. It is inspired by changedetection.io and written from scratch.
+- **Alerts:** one setting for all apps. Slack, Discord or any JSON webhook.
 - **Public status page** at `/status`. It never shows addresses or error details.
 - **JSON API** under `/api` for everything the pages do.
+
+![A price change found by the tracker](docs/changes.jpg)
 
 It is one program with one database file. The pages are HTML and CSS made by Rust, with no JavaScript.
 
@@ -43,15 +46,18 @@ RUSTUP_TOOLCHAIN=stable cargo run --release
 
 Back up the `data` folder while the program is stopped. It holds everything.
 
-Editors can make the server contact any address it can reach, including ones inside your network, so give that role only to people you trust.
+## Know the limits
+
+- The change tracker reads the page as the server sends it. Pages that JavaScript builds in the browser, or that need a sign-in, can't be tracked yet.
+- The change tracker refuses addresses inside your own network unless you set `allow_private_addresses = true`. The uptime monitor can reach them, but it only reports whether a check passed. Give the editor role only to people you trust.
 
 ## Add another app
 
-1. Create a folder in `src/apps`, using `uptime` as the example.
+1. Create a folder in `src/apps`, using `changes` or `uptime` as the example.
 2. Add its switch to `Apps` in `src/config.rs`.
-3. Add its menu entries in `src/apps/mod.rs` and its routes in `router` in `src/main.rs`.
+3. Add its menu entries in `src/apps/mod.rs` and its routes, tables and jobs in `src/main.rs`.
 
-Sign-in, roles, branding, forms and the database are shared. [ROADMAP.md](ROADMAP.md) lists what comes next.
+Sign-in, roles, branding, forms, alerts and the database are shared. [ROADMAP.md](ROADMAP.md) lists what comes next.
 
 ## Test it
 

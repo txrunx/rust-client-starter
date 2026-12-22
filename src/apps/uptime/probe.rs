@@ -1,8 +1,9 @@
 use super::{Kind, Monitor};
+use crate::web::read_body;
 use std::time::{Duration, Instant};
 use tokio::net::TcpStream;
 
-/// Pages are searched for a keyword only this far, so a huge one can't fill memory.
+/// Pages are searched for a keyword only this far.
 const MAX_BODY: usize = 1024 * 1024;
 
 #[derive(Debug, Clone)]
@@ -44,14 +45,7 @@ async fn check_http(http: &reqwest::Client, monitor: &Monitor) -> Result<String,
         return Err(format!("HTTP {}", status.as_u16()));
     }
     if let Some(keyword) = &monitor.keyword {
-        let mut body = Vec::new();
-        while let Some(chunk) = response.chunk().await.map_err(|_| "The page stopped loading".to_owned())? {
-            let room = MAX_BODY - body.len();
-            body.extend_from_slice(&chunk[..chunk.len().min(room)]);
-            if body.len() == MAX_BODY {
-                break;
-            }
-        }
+        let body = read_body(&mut response, MAX_BODY).await?;
         if !String::from_utf8_lossy(&body).contains(keyword.as_str()) {
             return Err("Keyword not found on the page".into());
         }

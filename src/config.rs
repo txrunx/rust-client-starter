@@ -14,6 +14,8 @@ pub struct Config {
     pub apps: Apps,
     #[serde(default)]
     pub uptime: Uptime,
+    #[serde(default)]
+    pub changes: Changes,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -84,11 +86,12 @@ impl Default for Server {
 #[serde(default, deny_unknown_fields)]
 pub struct Apps {
     pub uptime: bool,
+    pub changes: bool,
 }
 
 impl Default for Apps {
     fn default() -> Self {
-        Self { uptime: true }
+        Self { uptime: true, changes: true }
     }
 }
 
@@ -102,6 +105,21 @@ pub struct Uptime {
 impl Default for Uptime {
     fn default() -> Self {
         Self { public_status_page: false, keep_days: 90 }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Changes {
+    /// How many versions of each page to keep.
+    pub keep_versions: usize,
+    /// Lets people track pages inside the server's own network and read them here.
+    pub allow_private_addresses: bool,
+}
+
+impl Default for Changes {
+    fn default() -> Self {
+        Self { keep_versions: 50, allow_private_addresses: false }
     }
 }
 
@@ -124,6 +142,9 @@ impl Config {
         }
         if !(1..=3650).contains(&config.uptime.keep_days) {
             return Err("uptime.keep_days must be between 1 and 3650".into());
+        }
+        if !(2..=1000).contains(&config.changes.keep_versions) {
+            return Err("changes.keep_versions must be between 2 and 1000".into());
         }
         Ok(config)
     }

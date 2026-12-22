@@ -8,10 +8,9 @@ use axum::response::{IntoResponse, Redirect, Response};
 use axum::Form;
 use maud::{html, Markup};
 
-pub const MENU: [(&str, &str, Role); 3] = [
+pub const MENU: [(&str, &str, Role); 2] = [
     ("/uptime", "Uptime", Role::Viewer),
     ("/uptime/outages", "Outages", Role::Viewer),
-    ("/uptime/alerts", "Alerts", Role::Admin),
 ];
 const RANGES: [(u64, &str); 4] = [(1, "1 hour"), (24, "24 hours"), (168, "7 days"), (720, "30 days")];
 const RESULTS: [&str; 3] = ["Down", "Up", "Failed, retrying"];
@@ -21,14 +20,13 @@ fn page<'a>(title: &'a str, current: &'a str, refresh_secs: Option<u32>) -> Page
 }
 
 fn badge(status: Status, active: bool, retrying: bool) -> Markup {
-    let (class, icon, text) = match status {
-        _ if !active => ("", "Ⅱ", "Paused"),
-        _ if retrying => ("retry", "!", "Retrying"),
-        Status::Up => ("up", "✓", "Up"),
-        Status::Down => ("down", "✕", "Down"),
-        Status::Pending => ("", "…", "Waiting"),
-    };
-    html! { span class={ "badge " (class) } { i aria-hidden="true" { (icon) } (text) } }
+    match status {
+        _ if !active => ui::badge("", "Ⅱ", "Paused"),
+        _ if retrying => ui::badge("retry", "!", "Retrying"),
+        Status::Up => ui::badge("up", "✓", "Up"),
+        Status::Down => ui::badge("down", "✕", "Down"),
+        Status::Pending => ui::badge("", "…", "Waiting"),
+    }
 }
 
 fn millis(value: Option<u64>) -> String {
@@ -302,59 +300,6 @@ async fn outages_page(State(app): State<App>, Visitor(user): Visitor) -> PageRes
     }))
 }
 
-#[derive(Deserialize)]
-struct AlertForm {
-    enabled: Option<String>,
-    format: alerts::Format,
-    url: String,
-}
-
-fn alerts_view(app: &App, user: &User, form: &alerts::Settings, error: &str) -> PageResult {
-    let (saved, last) = alerts::load(app)?;
-    let formats = [("slack", "Slack"), ("discord", "Discord"), ("json", "Other (JSON webhook)")];
-    let hint = "Slack, Discord or your automation tool gives you this. Treat it like a password.";
-    Ok(page("Alerts", "/uptime/alerts", None).show(app, user, html! {
-        (heading("Alerts", "Get a message when something goes down or comes back", html! {}))
-        form method="post" class="card narrow" {
-            (checkbox("Send alerts", "enabled", form.enabled))
-            (select("Send to", "format", &formats, form.format.name()))
-            (field("Webhook address", "url", &form.url).optional().hint(hint))
-            (error_text(error))
-            button class="btn primary" { "Save" }
-        }
-        div class="card narrow" {
-            h2 { "Test" }
-            p class="muted" { @match last {
-                Some(d) => {
-                    "Last message: " (if d.ok { "delivered" } else { "failed" }) " (" (d.message) "), " (time(&app.config, d.at))
-                }
-                None => { "No message sent yet." }
-            } }
-            br;
-            form method="post" action="/uptime/alerts/test" { button class="btn" disabled[saved.url.is_empty()] { "Send a test alert" } }
-        }
-    }))
-}
-
-async fn alerts_page(State(app): State<App>, Visitor(user): Visitor) -> PageResult {
-    user.need(Role::Admin)?;
-    alerts_view(&app, &user, &alerts::load(&app)?.0, "")
-}
-
-async fn alerts_send(State(app): State<App>, Visitor(user): Visitor, Form(form): Form<AlertForm>) -> PageResult<Response> {
-    user.need(Role::Admin)?;
-    let settings = alerts::Settings { enabled: form.enabled.is_some(), format: form.format, url: form.url };
-    Ok(match alerts::save(&app, settings.clone()) {
-        Ok(()) => Redirect::to("/uptime/alerts").into_response(),
-        Err(e) => (e.status, alerts_view(&app, &user, &settings, &e.message)?).into_response(),
-    })
-}
-
-async fn alerts_test_send(State(app): State<App>, Visitor(user): Visitor) -> PageResult<Redirect> {
-    let _ = test_alert(State(app), user).await?;
-    Ok(Redirect::to("/uptime/alerts"))
-}
-
 /// The public status page. Needs no sign-in.
 pub async fn status(State(app): State<App>) -> PageResult {
     let Json(monitors) = public_status(State(app.clone())).await?;
@@ -382,8 +327,6 @@ pub fn routes() -> Router<App> {
         .route("/uptime", get(list_page))
         .route("/uptime/new", get(new_page).post(new_send))
         .route("/uptime/outages", get(outages_page))
-        .route("/uptime/alerts", get(alerts_page).post(alerts_send))
-        .route("/uptime/alerts/test", post(alerts_test_send))
         .route("/uptime/{id}", get(monitor_page))
         .route("/uptime/{id}/edit", get(edit_page).post(edit_send))
         .route("/uptime/{id}/delete", get(delete_page).post(delete_send))
