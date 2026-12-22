@@ -24,6 +24,10 @@ impl Date {
         Self(self.0 + i64::from(days))
     }
 
+    pub fn minus_days(self, days: u32) -> Self {
+        Self(self.0 - i64::from(days))
+    }
+
     /// Year, month (1 to 12) and day. The standard days-to-date formula.
     pub fn parts(self) -> (i64, usize, i64) {
         let days = self.0 + 719_468;

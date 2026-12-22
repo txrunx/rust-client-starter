@@ -19,6 +19,7 @@ secure_cookies = false         # set to true when served over HTTPS
 [apps]
 uptime = true
 changes = true                 # page change tracker
+links = true                   # short links and QR codes
 crm = true                     # people, deals, notes and follow-ups
 invoices = true                # invoices and payments
 
@@ -29,6 +30,9 @@ keep_days = 90
 [changes]
 keep_versions = 50             # per page
 allow_private_addresses = false # true lets editors track pages inside your network
+
+[links]
+site = ""                      # what short links start with, like "https://go.example.com"
 
 [crm]
 stages = ["New", "Contacted", "Proposal sent", "Negotiation"] # steps of an open deal

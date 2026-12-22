@@ -17,6 +17,8 @@ pub struct Config {
     #[serde(default)]
     pub changes: Changes,
     #[serde(default)]
+    pub links: Links,
+    #[serde(default)]
     pub crm: Crm,
 }
 
@@ -89,6 +91,7 @@ impl Default for Server {
 pub struct Apps {
     pub uptime: bool,
     pub changes: bool,
+    pub links: bool,
     pub invoices: bool,
     pub crm: bool,
 }
@@ -116,6 +119,7 @@ impl Default for Apps {
         Self {
             uptime: true,
             changes: true,
+            links: true,
             invoices: true,
             crm: true,
         }
@@ -162,6 +166,21 @@ impl Changes {
     }
 }
 
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Links {
+    /// What short links start with, like "https://go.example.com".
+    pub site: String,
+}
+
+impl Links {
+    fn check(&self) -> Result<(), String> {
+        let host = self.site.strip_prefix("https://").or_else(|| self.site.strip_prefix("http://")).unwrap_or("");
+        if self.site.is_empty() || (!host.is_empty() && !host.contains(['/', '?', '#', ' ', '@'])) { return Ok(()) }
+        Err("links.site must look like https://go.example.com, with nothing after the name".into())
+    }
+}
+
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Crm {
@@ -203,6 +222,7 @@ impl Config {
         }
         config.uptime.check()?;
         config.changes.check()?;
+        config.links.check()?;
         config.crm.check()?;
         Ok(config)
     }

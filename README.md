@@ -12,6 +12,7 @@ Each one works in this dashboard, and also has its own repository with only that
 |---|---|---|---|
 | CRM | People, deals on a board, notes, follow-ups | [Guide](src/apps/crm/README.md) | [rust-crm](https://github.com/txrunx/rust-crm) (with invoicing) |
 | Invoicing | Clients, invoices, PDFs, payments | [Guide](src/apps/invoices/README.md) | [rust-invoicing](https://github.com/txrunx/rust-invoicing) |
+| Short links | Links with QR codes and click counts | [Guide](src/apps/links/README.md) | [rust-short-links](https://github.com/txrunx/rust-short-links) |
 | Uptime monitor | Website and port checks, outages, status page | [Guide](src/apps/uptime/README.md) | [rust-uptime-monitor](https://github.com/txrunx/rust-uptime-monitor) |
 | Page tracker | Shows and sends what changed on a web page | [Guide](src/apps/changes/README.md) | [rust-page-tracker](https://github.com/txrunx/rust-page-tracker) |
 

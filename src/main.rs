@@ -157,12 +157,14 @@ async fn run() -> Result<(), String> {
     let listener = tokio::net::TcpListener::bind(&address).await.map_err(|e| format!("cannot use {address}: {e}"))?;
     start_jobs(&app);
     println!("{} is running at http://{address}", app.config.client.name);
-    axum::serve(listener, router(app))
+    axum::serve(listener, router(app.clone()))
         .with_graceful_shutdown(async {
             let _ = tokio::signal::ctrl_c().await;
         })
         .await
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+    apps::finish(&app).map_err(|e| e.message)?;
+    Ok(())
 }
 
 #[tokio::main]

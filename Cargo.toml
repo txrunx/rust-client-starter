@@ -3,7 +3,7 @@ name = "client-starter"
 version = "0.1.0"
 edition = "2021"
 publish = false
-description = "Ready-made client dashboard in Rust: uptime, page tracking, CRM and invoicing"
+description = "Ready-made client dashboard in Rust: CRM, invoicing, short links, uptime and page tracking"
 
 [dependencies]
 argon2 = "0.6"
@@ -13,6 +13,8 @@ encoding_rs = "0.8"
 getrandom = "0.3"
 maud = { version = "0.27", features = ["axum"] }
 pdf-writer = "0.16"
+png = "0.18.1"
+qrcodegen = "1.8.0"
 redb = "5"
 reqwest = { version = "0.13", default-features = false, features = ["native-tls", "json"] }
 scraper = "0.29"
@@ -22,6 +24,7 @@ sha2 = "0.11"
 similar = "3"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "time", "sync", "signal"] }
 toml = "1"
+url = "2.5.9"
 
 # Small build folder: no debug symbols, no incremental cache.
 [profile.dev]
@@ -33,3 +36,6 @@ incremental = false
 opt-level = 3
 [profile.dev.package.blake2]
 opt-level = 3
+
+[dev-dependencies]
+rqrr = { version = "0.11.0", default-features = false }
