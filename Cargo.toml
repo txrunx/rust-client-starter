@@ -3,7 +3,7 @@ name = "client-starter"
 version = "0.1.0"
 edition = "2021"
 publish = false
-description = "Ready-made client dashboard in Rust: CRM, invoicing, newsletters, surveys, chat forms, document signing, shared inbox, staff records, stock, short links, uptime and page tracking"
+description = "Ready-made client dashboard in Rust: CRM, invoicing, newsletters, surveys, chat forms, document signing, shared inbox, staff records, stock, paper archive, short links, uptime and page tracking"
 
 [dependencies]
 argon2 = "0.6"
@@ -11,15 +11,20 @@ axum = { version = "0.8", features = ["multipart"] }
 ego-tree = "0.11"
 encoding_rs = "0.8"
 getrandom = "0.3"
+hayro = "0.10"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
 lettre = { version = "0.11.26", default-features = false, features = ["builder", "smtp-transport", "pool", "tokio1", "tokio1-native-tls"] }
 lopdf = { version = "0.48", default-features = false }
 maud = { version = "0.27", features = ["axum"] }
+ocrs = "0.14"
+pdf-extract = "0.12"
 pdf-writer = "0.16"
 png = "0.18.1"
 pulldown-cmark = { version = "0.13.6", default-features = false, features = ["html"] }
 qrcodegen = "1.8.0"
 redb = "5"
 reqwest = { version = "0.13", default-features = false, features = ["native-tls", "json"] }
+rten = "0.28"
 scraper = "0.29"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

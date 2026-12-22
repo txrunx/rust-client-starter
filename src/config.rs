@@ -24,6 +24,8 @@ pub struct Config {
     pub crm: Crm,
     #[serde(default)]
     pub stock: Stock,
+    #[serde(default)]
+    pub archive: Archive,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -127,6 +129,7 @@ pub struct Apps {
     pub inbox: bool,
     pub staff: bool,
     pub stock: bool,
+    pub archive: bool,
     pub invoices: bool,
     pub crm: bool,
 }
@@ -167,6 +170,7 @@ impl Default for Apps {
             inbox: true,
             staff: true,
             stock: true,
+            archive: true,
             invoices: true,
             crm: true,
         }
@@ -289,6 +293,13 @@ impl Crm {
         if (1..=8).contains(&stages.len()) && stages.iter().enumerate().all(is_good) { return Ok(()) }
         Err("crm.stages must be 1 to 8 different names of at most 30 characters".into())
     }
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Archive {
+    /// Files put in this folder are added by themselves. Empty is off.
+    pub folder: PathBuf,
 }
 
 #[derive(Debug, Clone, Deserialize)]

@@ -20,6 +20,7 @@ Each one works in this dashboard, and also has its own repository with only that
 | Inbox | Website chat that the team answers together | [Guide](src/apps/inbox/README.md) | [rust-shared-inbox](https://github.com/txrunx/rust-shared-inbox) |
 | Staff | Staff records, leave requests, clocking in and out | [Guide](src/apps/staff/README.md) | [rust-staff-records](https://github.com/txrunx/rust-staff-records) |
 | Stock | Items, places, labels, parts lists, purchase orders | [Guide](src/apps/stock/README.md) | [rust-stock-keeping](https://github.com/txrunx/rust-stock-keeping) |
+| Archive | Search PDFs, photos and scans by the words in them | [Guide](src/apps/archive/README.md) | [rust-document-archive](https://github.com/txrunx/rust-document-archive) |
 | Uptime monitor | Website and port checks, outages, status page | [Guide](src/apps/uptime/README.md) | [rust-uptime-monitor](https://github.com/txrunx/rust-uptime-monitor) |
 | Page tracker | Shows and sends what changed on a web page | [Guide](src/apps/changes/README.md) | [rust-page-tracker](https://github.com/txrunx/rust-page-tracker) |
 

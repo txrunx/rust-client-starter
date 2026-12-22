@@ -28,6 +28,7 @@ chats = true                   # forms that ask one question at a time
 signing = true                 # PDFs that people sign online
 inbox = true                   # website chat that the team answers together
 staff = true                   # staff records, leave and working hours
+archive = true                 # scanned and digital papers that you can search
 stock = true                   # stock, suppliers and purchase orders
 crm = true                     # people, deals, notes and follow-ups
 invoices = true                # invoices and payments
@@ -56,3 +57,6 @@ stages = ["New", "Contacted", "Proposal sent", "Negotiation"] # steps of an open
 
 [stock]
 currency = "USD"               # for prices, like "EUR"
+
+[archive]
+folder = ""                    # files put here are added by themselves, like "C:/Scans"

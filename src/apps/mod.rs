@@ -1,6 +1,7 @@
 //! Every app lives in its own folder here and is switched on in `client.toml`.
 //! This file is the only place that connects them to the rest of the program.
 
+pub mod archive;
 pub mod changes;
 pub mod chats;
 pub mod crm;
@@ -30,6 +31,7 @@ pub struct Running {
     pub news: news::Engine,
     pub signing: signing::Engine,
     pub inbox: inbox::Engine,
+    pub archive: archive::Engine,
 }
 
 impl Running {
@@ -41,6 +43,7 @@ impl Running {
             news: news::Engine::new(config)?,
             signing: signing::Engine::new(config)?,
             inbox: inbox::Engine::new(config)?,
+            archive: archive::Engine::default(),
         })
     }
 }
@@ -56,6 +59,7 @@ pub fn create_tables(w: &Writer) -> Result<()> {
     inbox::create_tables(w)?;
     staff::create_tables(w)?;
     stock::create_tables(w)?;
+    archive::create_tables(w)?;
     Ok(())
 }
 
@@ -90,6 +94,9 @@ pub fn routes(config: &Config) -> Router<App> {
     }
     if config.apps.stock {
         router = router.merge(stock::routes());
+    }
+    if config.apps.archive {
+        router = router.merge(archive::routes());
     }
     if config.apps.crm {
         router = router.merge(crm::routes());
@@ -140,6 +147,9 @@ pub fn menu(config: &Config) -> Vec<(&'static str, &'static str, Role)> {
     if config.apps.stock {
         menu.extend(stock::MENU);
     }
+    if config.apps.archive {
+        menu.push(archive::MENU);
+    }
     if config.apps.crm {
         menu.extend(crm::MENU);
     }
@@ -173,6 +183,9 @@ pub fn start_jobs(app: &App) {
     }
     if app.config.apps.inbox {
         tokio::spawn(inbox::send_mails(app.clone()));
+    }
+    if app.config.apps.archive {
+        tokio::spawn(archive::read_new(app.clone()));
     }
 }
 

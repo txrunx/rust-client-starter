@@ -24,12 +24,12 @@ Each of these also has its own repository, linked in the [README](README.md).
 | Chatwoot † | Website chat, shared inbox, saved answers, notes, answers by email |
 | Frappe HR † | Staff records, leave requests and approval, calendar, working hours, spreadsheets |
 | InvenTree | Items, places, QR labels, parts lists, low-stock warnings, purchase orders |
+| Paperless-ngx † | Upload, photos and scanner folder, reading scans, full-text search, rules, private papers |
 
 ## 1. Business systems
 
 | Inspired by | First version |
 |---|---|
-| Paperless-ngx † | Upload, search and tag documents |
 | Postiz † | Plan and publish social posts |
 | Metabase † | Connect a database, save questions, build dashboards |
 | Traccar | Device positions on a map, starting with the most used trackers |
