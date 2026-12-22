@@ -1,4 +1,4 @@
-![Deals on a board, from new to negotiation](docs/crm.jpg)
+![Deals on a board, from new to negotiation](/docs/crm.jpg)
 
 ## What it does
 

@@ -3,7 +3,6 @@
 
 mod chart;
 mod pages;
-mod qr;
 #[cfg(test)]
 mod tests;
 

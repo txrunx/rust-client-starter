@@ -1,4 +1,4 @@
-![A conversation with a visitor](docs/inbox.jpg)
+![A conversation with a visitor](/docs/inbox.jpg)
 
 ## What it does
 

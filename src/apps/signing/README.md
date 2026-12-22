@@ -1,4 +1,4 @@
-![A lease that two people signed](docs/signing.jpg)
+![A lease that two people signed](/docs/signing.jpg)
 
 ## What it does
 

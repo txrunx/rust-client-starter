@@ -10,6 +10,7 @@ pub mod links;
 pub mod news;
 pub mod signing;
 pub mod staff;
+pub mod stock;
 pub mod surveys;
 pub mod uptime;
 
@@ -54,6 +55,7 @@ pub fn create_tables(w: &Writer) -> Result<()> {
     signing::create_tables(w)?;
     inbox::create_tables(w)?;
     staff::create_tables(w)?;
+    stock::create_tables(w)?;
     Ok(())
 }
 
@@ -85,6 +87,9 @@ pub fn routes(config: &Config) -> Router<App> {
     }
     if config.apps.staff {
         router = router.merge(staff::routes());
+    }
+    if config.apps.stock {
+        router = router.merge(stock::routes());
     }
     if config.apps.crm {
         router = router.merge(crm::routes());
@@ -131,6 +136,9 @@ pub fn menu(config: &Config) -> Vec<(&'static str, &'static str, Role)> {
     }
     if config.apps.staff {
         menu.extend(staff::MENU);
+    }
+    if config.apps.stock {
+        menu.extend(stock::MENU);
     }
     if config.apps.crm {
         menu.extend(crm::MENU);

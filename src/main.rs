@@ -14,6 +14,7 @@ mod mail;
 mod paper;
 mod money;
 mod public_web;
+mod qr;
 #[cfg(test)]
 mod tests;
 mod ui;

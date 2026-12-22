@@ -1,4 +1,4 @@
-![A price change found by the tracker](docs/changes.jpg)
+![A price change found by the tracker](/docs/changes.jpg)
 
 ## What it does
 

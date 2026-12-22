@@ -1,4 +1,4 @@
-![A newsletter with its preview](docs/news.jpg)
+![A newsletter with its preview](/docs/news.jpg)
 
 ## What it does
 

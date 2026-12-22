@@ -1,4 +1,4 @@
-![Staff list with a leave request](docs/staff.jpg)
+![Staff list with a leave request](/docs/staff.jpg)
 
 ## What it does
 

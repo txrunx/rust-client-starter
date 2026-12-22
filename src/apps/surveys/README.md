@@ -1,4 +1,4 @@
-![Survey results with bars](docs/surveys.jpg)
+![Survey results with bars](/docs/surveys.jpg)
 
 ## What it does
 

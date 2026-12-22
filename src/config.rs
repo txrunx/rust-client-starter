@@ -22,6 +22,8 @@ pub struct Config {
     pub mail: Mail,
     #[serde(default)]
     pub crm: Crm,
+    #[serde(default)]
+    pub stock: Stock,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -124,6 +126,7 @@ pub struct Apps {
     pub signing: bool,
     pub inbox: bool,
     pub staff: bool,
+    pub stock: bool,
     pub invoices: bool,
     pub crm: bool,
 }
@@ -145,6 +148,7 @@ impl Apps {
             self.signing,
             self.inbox,
             self.staff,
+            self.stock,
         ];
         users.contains(&true)
     }
@@ -162,6 +166,7 @@ impl Default for Apps {
             signing: true,
             inbox: true,
             staff: true,
+            stock: true,
             invoices: true,
             crm: true,
         }
@@ -286,6 +291,26 @@ impl Crm {
     }
 }
 
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Stock {
+    /// For the prices of items and orders.
+    pub currency: String,
+}
+
+impl Default for Stock {
+    fn default() -> Self {
+        Self { currency: "USD".into() }
+    }
+}
+
+impl Stock {
+    fn check(&self) -> Result<(), String> {
+        if crate::money::decimals(&self.currency).is_some() { return Ok(()) }
+        Err(format!("stock.currency: {:?} is not a known currency code like USD", self.currency))
+    }
+}
+
 pub struct Logo {
     pub content_type: &'static str,
     pub bytes: Vec<u8>,
@@ -310,6 +335,7 @@ impl Config {
         config.server.check_websites()?;
         config.mail.check()?;
         config.crm.check()?;
+        config.stock.check()?;
         Ok(config)
     }
 

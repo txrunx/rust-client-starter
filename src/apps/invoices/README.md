@@ -1,4 +1,4 @@
-![Invoices with their status and what is owed](docs/invoices.jpg)
+![Invoices with their status and what is owed](/docs/invoices.jpg)
 
 ## What it does
 

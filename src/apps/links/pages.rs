@@ -2,6 +2,7 @@
 
 use super::chart::{clicks, draw};
 use super::*;
+use crate::qr;
 use crate::export::{csv_file, Cell::{Plain, Text}};
 use crate::input::{date, search_box};
 use crate::ui::{badge, bare, brand, confirm, error_text, field, heading, stat, Page, PageResult, Visitor};

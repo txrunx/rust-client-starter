@@ -1,4 +1,4 @@
-![A short link with its QR code and clicks per day](docs/links.jpg)
+![A short link with its QR code and clicks per day](/docs/links.jpg)
 
 ## What it does
 

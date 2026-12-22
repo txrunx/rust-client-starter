@@ -1,4 +1,4 @@
-![A chat that asks for a quote](docs/chats.jpg)
+![A chat that asks for a quote](/docs/chats.jpg)
 
 ## What it does
 

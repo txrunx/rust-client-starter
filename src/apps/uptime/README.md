@@ -1,4 +1,4 @@
-![The uptime page](docs/uptime.jpg)
+![The uptime page](/docs/uptime.jpg)
 
 ## What it does
 
