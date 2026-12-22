@@ -29,6 +29,7 @@ signing = true                 # PDFs that people sign online
 inbox = true                   # website chat that the team answers together
 staff = true                   # staff records, leave and working hours
 archive = true                 # scanned and digital papers that you can search
+posts = true                   # social posts, planned in a calendar
 stock = true                   # stock, suppliers and purchase orders
 crm = true                     # people, deals, notes and follow-ups
 invoices = true                # invoices and payments
@@ -60,3 +61,6 @@ currency = "USD"               # for prices, like "EUR"
 
 [archive]
 folder = ""                    # files put here are added by themselves, like "C:/Scans"
+
+[posts]
+approval = false               # true makes posts by editors wait until an admin says yes

@@ -13,6 +13,7 @@ mod jobs;
 mod mail;
 mod paper;
 mod money;
+mod picture;
 mod public_web;
 mod qr;
 #[cfg(test)]

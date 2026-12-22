@@ -9,6 +9,7 @@ pub mod inbox;
 pub mod invoices;
 pub mod links;
 pub mod news;
+pub mod posts;
 pub mod signing;
 pub mod staff;
 pub mod stock;
@@ -32,6 +33,7 @@ pub struct Running {
     pub signing: signing::Engine,
     pub inbox: inbox::Engine,
     pub archive: archive::Engine,
+    pub posts: posts::Engine,
 }
 
 impl Running {
@@ -44,6 +46,7 @@ impl Running {
             signing: signing::Engine::new(config)?,
             inbox: inbox::Engine::new(config)?,
             archive: archive::Engine::default(),
+            posts: posts::Engine::new()?,
         })
     }
 }
@@ -60,6 +63,7 @@ pub fn create_tables(w: &Writer) -> Result<()> {
     staff::create_tables(w)?;
     stock::create_tables(w)?;
     archive::create_tables(w)?;
+    posts::create_tables(w)?;
     Ok(())
 }
 
@@ -97,6 +101,9 @@ pub fn routes(config: &Config) -> Router<App> {
     }
     if config.apps.archive {
         router = router.merge(archive::routes());
+    }
+    if config.apps.posts {
+        router = router.merge(posts::routes());
     }
     if config.apps.crm {
         router = router.merge(crm::routes());
@@ -150,6 +157,9 @@ pub fn menu(config: &Config) -> Vec<(&'static str, &'static str, Role)> {
     if config.apps.archive {
         menu.push(archive::MENU);
     }
+    if config.apps.posts {
+        menu.push(posts::MENU);
+    }
     if config.apps.crm {
         menu.extend(crm::MENU);
     }
@@ -186,6 +196,9 @@ pub fn start_jobs(app: &App) {
     }
     if app.config.apps.archive {
         tokio::spawn(archive::read_new(app.clone()));
+    }
+    if app.config.apps.posts {
+        tokio::spawn(posts::publish_posts(app.clone()));
     }
 }
 

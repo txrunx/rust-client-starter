@@ -26,6 +26,8 @@ pub struct Config {
     pub stock: Stock,
     #[serde(default)]
     pub archive: Archive,
+    #[serde(default)]
+    pub posts: Posts,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -130,6 +132,7 @@ pub struct Apps {
     pub staff: bool,
     pub stock: bool,
     pub archive: bool,
+    pub posts: bool,
     pub invoices: bool,
     pub crm: bool,
 }
@@ -152,6 +155,7 @@ impl Apps {
             self.inbox,
             self.staff,
             self.stock,
+            self.posts,
         ];
         users.contains(&true)
     }
@@ -171,6 +175,7 @@ impl Default for Apps {
             staff: true,
             stock: true,
             archive: true,
+            posts: true,
             invoices: true,
             crm: true,
         }
@@ -300,6 +305,13 @@ impl Crm {
 pub struct Archive {
     /// Files put in this folder are added by themselves. Empty is off.
     pub folder: PathBuf,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Posts {
+    /// Posts by editors wait until an admin says yes.
+    pub approval: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]
