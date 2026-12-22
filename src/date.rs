@@ -28,6 +28,11 @@ impl Date {
         Self(self.0 - i64::from(days))
     }
 
+    /// How many days later this is. Below zero when it is earlier.
+    pub fn days_after(self, other: Self) -> i64 {
+        self.0 - other.0
+    }
+
     /// When this day begins in the client's time zone.
     pub fn start_ms(self, config: &Config) -> u64 {
         ((self.0 * 1440 - config.client.utc_offset.0) * 60_000).max(0) as u64

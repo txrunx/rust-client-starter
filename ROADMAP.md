@@ -26,12 +26,12 @@ Each of these also has its own repository, linked in the [README](README.md).
 | InvenTree | Items, places, QR labels, parts lists, low-stock warnings, purchase orders |
 | Paperless-ngx † | Upload, photos and scanner folder, reading scans, full-text search, rules, private papers |
 | Postiz † | Calendar, Bluesky, Mastodon, Telegram, Discord, reminders for other networks, pictures, approval |
+| Metabase † | Excel, CSV and Google Sheets, charts without formulas, boards, sharing by link |
 
 ## 1. Business systems
 
 | Inspired by | First version |
 |---|---|
-| Metabase † | Connect a database, save questions, build dashboards |
 | Traccar | Device positions on a map, starting with the most used trackers |
 | ActivityWatch † | Time spent per app |
 

@@ -28,6 +28,8 @@ pub struct Config {
     pub archive: Archive,
     #[serde(default)]
     pub posts: Posts,
+    #[serde(default)]
+    pub charts: Charts,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -133,6 +135,7 @@ pub struct Apps {
     pub stock: bool,
     pub archive: bool,
     pub posts: bool,
+    pub charts: bool,
     pub invoices: bool,
     pub crm: bool,
 }
@@ -176,10 +179,18 @@ impl Default for Apps {
             stock: true,
             archive: true,
             posts: true,
+            charts: true,
             invoices: true,
             crm: true,
         }
     }
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Charts {
+    /// Lets editors read tables from addresses inside the server's own network.
+    pub allow_private_addresses: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]
