@@ -27,12 +27,12 @@ Each of these also has its own repository, linked in the [README](README.md).
 | Paperless-ngx † | Upload, photos and scanner folder, reading scans, full-text search, rules, private papers |
 | Postiz † | Calendar, Bluesky, Mastodon, Telegram, Discord, reminders for other networks, pictures, approval |
 | Metabase † | Excel, CSV and Google Sheets, charts without formulas, boards, sharing by link |
+| Traccar | Vehicles on a live map from phones and two kinds of trackers, trips, places, alerts, sharing |
 
 ## 1. Business systems
 
 | Inspired by | First version |
 |---|---|
-| Traccar | Device positions on a map, starting with the most used trackers |
 | ActivityWatch † | Time spent per app |
 
 ## 2. Automation and data

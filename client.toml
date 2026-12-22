@@ -31,6 +31,7 @@ staff = true                   # staff records, leave and working hours
 archive = true                 # scanned and digital papers that you can search
 posts = true                   # social posts, planned in a calendar
 charts = true                  # charts from Excel files and Google Sheets
+fleet = true                   # vehicles on a map
 stock = true                   # stock, suppliers and purchase orders
 crm = true                     # people, deals, notes and follow-ups
 invoices = true                # invoices and payments
@@ -68,3 +69,11 @@ approval = false               # true makes posts by editors wait until an admin
 
 [charts]
 allow_private_addresses = false # true lets editors read tables from inside your network
+
+[fleet]
+gt06 = ""                      # where cheap trackers connect, like "0.0.0.0:5023"
+teltonika = ""                 # where Teltonika trackers connect, like "0.0.0.0:5027"
+tiles = "https://tile.openstreetmap.org/{z}/{x}/{y}.png" # the map server
+tiles_by = "© OpenStreetMap contributors" # shown under every map
+keep_days = 90                 # older positions are deleted
+miles = false                  # true shows miles and mph

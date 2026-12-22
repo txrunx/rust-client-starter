@@ -6,6 +6,7 @@ pub mod changes;
 pub mod charts;
 pub mod chats;
 pub mod crm;
+pub mod fleet;
 pub mod inbox;
 pub mod invoices;
 pub mod links;
@@ -36,6 +37,7 @@ pub struct Running {
     pub archive: archive::Engine,
     pub posts: posts::Engine,
     pub charts: charts::Engine,
+    pub fleet: fleet::Engine,
 }
 
 impl Running {
@@ -50,6 +52,7 @@ impl Running {
             archive: archive::Engine::default(),
             posts: posts::Engine::new()?,
             charts: charts::Engine::new()?,
+            fleet: fleet::Engine::new(config)?,
         })
     }
 }
@@ -68,6 +71,7 @@ pub fn create_tables(w: &Writer) -> Result<()> {
     archive::create_tables(w)?;
     posts::create_tables(w)?;
     charts::create_tables(w)?;
+    fleet::create_tables(w)?;
     Ok(())
 }
 
@@ -111,6 +115,9 @@ pub fn routes(config: &Config) -> Router<App> {
     }
     if config.apps.charts {
         router = router.merge(charts::routes());
+    }
+    if config.apps.fleet {
+        router = router.merge(fleet::routes());
     }
     if config.apps.crm {
         router = router.merge(crm::routes());
@@ -170,6 +177,9 @@ pub fn menu(config: &Config) -> Vec<(&'static str, &'static str, Role)> {
     if config.apps.charts {
         menu.push(charts::MENU);
     }
+    if config.apps.fleet {
+        menu.extend(fleet::MENU);
+    }
     if config.apps.crm {
         menu.extend(crm::MENU);
     }
@@ -213,6 +223,9 @@ pub fn start_jobs(app: &App) {
     if app.config.apps.charts {
         tokio::spawn(charts::read_links(app.clone()));
     }
+    if app.config.apps.fleet {
+        fleet::start(app);
+    }
 }
 
 /// Runs once, when the program is stopped.
@@ -226,6 +239,7 @@ pub fn tidy(app: &App) -> Result<()> {
     uptime::remove_old_checks(app)?;
     news::forget_unconfirmed(app)?;
     chats::forget_unfinished(app)?;
+    fleet::forget_old(app)?;
     Ok(())
 }
 

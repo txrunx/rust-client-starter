@@ -30,6 +30,8 @@ pub struct Config {
     pub posts: Posts,
     #[serde(default)]
     pub charts: Charts,
+    #[serde(default)]
+    pub fleet: Fleet,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -136,6 +138,7 @@ pub struct Apps {
     pub archive: bool,
     pub posts: bool,
     pub charts: bool,
+    pub fleet: bool,
     pub invoices: bool,
     pub crm: bool,
 }
@@ -159,6 +162,7 @@ impl Apps {
             self.staff,
             self.stock,
             self.posts,
+            self.fleet,
         ];
         users.contains(&true)
     }
@@ -180,6 +184,7 @@ impl Default for Apps {
             archive: true,
             posts: true,
             charts: true,
+            fleet: true,
             invoices: true,
             crm: true,
         }
@@ -191,6 +196,45 @@ impl Default for Apps {
 pub struct Charts {
     /// Lets editors read tables from addresses inside the server's own network.
     pub allow_private_addresses: bool,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Fleet {
+    /// Where built-in trackers connect, like "0.0.0.0:5023". Empty is off.
+    pub gt06: String,
+    pub teltonika: String,
+    /// The map server, with {z}, {x} and {y} for the piece of the map.
+    pub tiles: String,
+    /// Whose map it is. Map makers ask for this under every map.
+    pub tiles_by: String,
+    /// Positions older than this are deleted.
+    pub keep_days: u64,
+    /// Miles instead of kilometres.
+    pub miles: bool,
+}
+
+impl Default for Fleet {
+    fn default() -> Self {
+        Self {
+            gt06: String::new(), teltonika: String::new(), tiles: "https://tile.openstreetmap.org/{z}/{x}/{y}.png".into(),
+            tiles_by: "© OpenStreetMap contributors".into(), keep_days: 90, miles: false,
+        }
+    }
+}
+
+impl Fleet {
+    fn check(&self) -> Result<(), String> {
+        for address in [&self.gt06, &self.teltonika] {
+            if !address.is_empty() && address.parse::<std::net::SocketAddr>().is_err() {
+                return Err(format!("fleet: {address:?} must look like 0.0.0.0:5023"));
+            }
+        }
+        if !self.tiles.starts_with("http") || ["{z}", "{x}", "{y}"].iter().any(|part| !self.tiles.contains(part)) {
+            return Err("fleet.tiles must be an address with {z}, {x} and {y} in it".into());
+        }
+        if (1..=3650).contains(&self.keep_days) { Ok(()) } else { Err("fleet.keep_days must be between 1 and 3650".into()) }
+    }
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -370,6 +414,7 @@ impl Config {
         config.mail.check()?;
         config.crm.check()?;
         config.stock.check()?;
+        config.fleet.check()?;
         Ok(config)
     }
 
