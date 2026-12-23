@@ -32,12 +32,12 @@ Each of these also has its own repository, linked in the [README](README.md).
 | Activepieces † | Flows with ten kinds of steps, web addresses, times, feeds, checks, loops, waiting, tables, history |
 | Firecrawl †, Scrapling | Whole websites as Markdown, tables from repeated parts by clicking, spreadsheets, one address for programs |
 | Browser Use | Tasks in plain words in Chrome or Edge, pictures of every step, approval before sending, answers as tables, repeats |
+| Treg | Services behind one key, limits per minute, day and month, costs, answers used again, tools for AI assistants |
 
 ## 1. Automation and data
 
 | Inspired by | First version |
 |---|---|
-| Treg | One gateway for many APIs |
 | OpenSEO, Elmo | Site audits and search or AI visibility |
 | Agent Reach | Web and social reading tools for agents |
 

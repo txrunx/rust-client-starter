@@ -33,6 +33,7 @@ posts = true                   # social posts, planned in a calendar
 charts = true                  # charts from Excel files and Google Sheets
 fleet = true                   # vehicles on a map
 webtext = true                 # turns websites into text and tables
+gateway = true                 # one key for many paid services
 browse = true                  # an AI helper that works in a browser
 flows = true                   # automations that work by themselves
 mytime = true                  # time spent at this computer, off until you start it
@@ -93,6 +94,11 @@ keep_days = 30                 # the history of finished runs is deleted after t
 [webtext]
 allow_private_addresses = false # true lets editors read addresses inside your network
 pause_ms = 1000                # between two pages, so websites aren't overloaded
+
+[gateway]
+allow_private_addresses = false # true lets services be inside your network
+keep_days = 30                 # the list of calls is deleted after this, the totals stay longer
+currency = "$"
 
 [ai]
 model = "claude-opus-5-6"      # the key goes in the environment variable ANTHROPIC_API_KEY

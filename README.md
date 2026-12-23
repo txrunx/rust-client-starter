@@ -24,6 +24,7 @@ Each one works in this dashboard, and also has its own repository with only that
 | My time | Time spent per program, window and project on a Windows computer | [Guide](src/apps/mytime/README.md) | [rust-computer-time](https://github.com/txrunx/rust-computer-time) |
 | Automations | Steps that run by themselves when an order, a form, news or a time comes | [Guide](src/apps/flows/README.md) | [rust-automations](https://github.com/txrunx/rust-automations) |
 | Browser helper | An AI that does tasks on websites and asks before anything important | [Guide](src/apps/browse/README.md) | [rust-browser-helper](https://github.com/txrunx/rust-browser-helper) |
+| Services | One key for many paid services, with limits, costs and a door for AI assistants | [Guide](src/apps/gateway/README.md) | [rust-api-gateway](https://github.com/txrunx/rust-api-gateway) |
 | Websites as text | Websites as clean text and tables, for chatbots, moving content or lists of products | [Guide](src/apps/webtext/README.md) | [rust-website-reader](https://github.com/txrunx/rust-website-reader) |
 | Archive | Search PDFs, photos and scans by the words in them | [Guide](src/apps/archive/README.md) | [rust-document-archive](https://github.com/txrunx/rust-document-archive) |
 | Charts | Charts and shared boards from Excel files and Google Sheets | [Guide](src/apps/charts/README.md) | [rust-sheet-charts](https://github.com/txrunx/rust-sheet-charts) |

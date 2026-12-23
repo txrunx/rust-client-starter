@@ -39,6 +39,8 @@ pub struct Config {
     #[serde(default)]
     pub webtext: Webtext,
     #[serde(default)]
+    pub gateway: Gateway,
+    #[serde(default)]
     pub ai: Ai,
     #[serde(default)]
     pub browse: Browse,
@@ -153,6 +155,7 @@ pub struct Apps {
     pub flows: bool,
     pub webtext: bool,
     pub browse: bool,
+    pub gateway: bool,
     pub invoices: bool,
     pub crm: bool,
 }
@@ -179,6 +182,7 @@ impl Apps {
             self.fleet,
             self.flows,
             self.browse,
+            self.gateway,
         ];
         users.contains(&true)
     }
@@ -205,6 +209,7 @@ impl Default for Apps {
             flows: true,
             webtext: true,
             browse: true,
+            gateway: true,
             invoices: true,
             crm: true,
         }
@@ -276,6 +281,29 @@ impl Mytime {
     fn check(&self) -> Result<(), String> {
         if !(1..=120).contains(&self.away_minutes) { return Err("mytime.away_minutes must be between 1 and 120".into()) }
         if (1..=3650).contains(&self.keep_days) { Ok(()) } else { Err("mytime.keep_days must be between 1 and 3650".into()) }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Gateway {
+    /// Lets services be inside the server's own network.
+    pub allow_private_addresses: bool,
+    /// The list of calls is kept this long. The totals stay longer.
+    pub keep_days: u64,
+    /// Stands before every cost.
+    pub currency: String,
+}
+
+impl Default for Gateway {
+    fn default() -> Self {
+        Self { allow_private_addresses: false, keep_days: 30, currency: "$".into() }
+    }
+}
+
+impl Gateway {
+    fn check(&self) -> Result<(), String> {
+        if (1..=3650).contains(&self.keep_days) { Ok(()) } else { Err("gateway.keep_days must be between 1 and 3650".into()) }
     }
 }
 
@@ -558,6 +586,7 @@ impl Config {
         config.mytime.check()?;
         config.flows.check()?;
         config.webtext.check()?;
+        config.gateway.check()?;
         config.ai.check()?;
         config.browse.check()?;
         Ok(config)

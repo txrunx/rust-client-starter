@@ -9,6 +9,7 @@ pub mod chats;
 pub mod crm;
 pub mod fleet;
 pub mod flows;
+pub mod gateway;
 pub mod inbox;
 pub mod invoices;
 pub mod links;
@@ -46,6 +47,7 @@ pub struct Running {
     pub flows: flows::Engine,
     pub webtext: webtext::Engine,
     pub browse: browse::Engine,
+    pub gateway: gateway::Engine,
 }
 
 impl Running {
@@ -65,6 +67,7 @@ impl Running {
             flows: flows::Engine::new(config)?,
             webtext: webtext::Engine::new(config)?,
             browse: browse::Engine::new(config),
+            gateway: gateway::Engine::new(config)?,
         })
     }
 }
@@ -88,6 +91,7 @@ pub fn create_tables(w: &Writer) -> Result<()> {
     flows::create_tables(w)?;
     webtext::create_tables(w)?;
     browse::create_tables(w)?;
+    gateway::create_tables(w)?;
     Ok(())
 }
 
@@ -146,6 +150,9 @@ pub fn routes(config: &Config) -> Router<App> {
     }
     if config.apps.browse {
         router = router.merge(browse::routes());
+    }
+    if config.apps.gateway {
+        router = router.merge(gateway::routes());
     }
     if config.apps.crm {
         router = router.merge(crm::routes());
@@ -219,6 +226,9 @@ pub fn menu(config: &Config) -> Vec<(&'static str, &'static str, Role)> {
     }
     if config.apps.browse {
         menu.push(browse::MENU);
+    }
+    if config.apps.gateway {
+        menu.extend(gateway::MENU);
     }
     if config.apps.crm {
         menu.extend(crm::MENU);
@@ -296,6 +306,7 @@ pub fn tidy(app: &App) -> Result<()> {
     mytime::forget_old(app)?;
     flows::forget_old(app)?;
     browse::forget_old(app)?;
+    gateway::forget_old(app)?;
     Ok(())
 }
 
@@ -325,6 +336,9 @@ pub fn events(config: &Config) -> Vec<(&'static str, &'static str)> {
     }
     if config.apps.posts {
         events.extend([("post_waiting", "a social post waits for approval"), ("post_failed", "a social post fails")]);
+    }
+    if config.apps.gateway {
+        events.push(("key_used_up", "a key has used up its money"));
     }
     if config.apps.browse {
         events.extend([("helper_asks", "the browser helper needs an answer"), ("helper_finished", "the browser helper finishes a task")]);
