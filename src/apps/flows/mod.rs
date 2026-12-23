@@ -1,7 +1,6 @@
 //! Automations: something happens, then steps run one after the other.
 
 mod act;
-mod feed;
 mod fill;
 mod pages;
 mod ready;
@@ -24,7 +23,7 @@ use crate::input::{check_url, clock_minutes, required, text};
 use crate::mail::Mailer;
 use crate::public_web::public_client;
 use crate::web::{open_client, read_body};
-use crate::{alerts, now_ms, App};
+use crate::{alerts, feed, now_ms, App};
 use axum::body::Bytes;
 use axum::extract::{DefaultBodyLimit, Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};

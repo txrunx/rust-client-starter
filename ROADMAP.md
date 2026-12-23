@@ -34,14 +34,9 @@ Each of these also has its own repository, linked in the [README](README.md).
 | Browser Use | Tasks in plain words in Chrome or Edge, pictures of every step, approval before sending, answers as tables, repeats |
 | Treg | Services behind one key, limits per minute, day and month, costs, answers used again, tools for AI assistants |
 | OpenSEO, Elmo | 25 checks of a whole website, search words from Google, answers of AI assistants, report by link, repeats, alerts |
+| Agent Reach | Posts and questions from eight open places, weekly summary with links, page for clients, tools for AI assistants |
 
-## 1. Automation and data
-
-| Inspired by | First version |
-|---|---|
-| Agent Reach | Web and social reading tools for agents |
-
-## 2. AI apps
+## AI apps
 
 | Inspired by | First version |
 |---|---|

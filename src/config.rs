@@ -43,6 +43,8 @@ pub struct Config {
     #[serde(default)]
     pub seo: Seo,
     #[serde(default)]
+    pub topics: Topics,
+    #[serde(default)]
     pub ai: Ai,
     #[serde(default)]
     pub browse: Browse,
@@ -159,6 +161,7 @@ pub struct Apps {
     pub browse: bool,
     pub gateway: bool,
     pub seo: bool,
+    pub topics: bool,
     pub invoices: bool,
     pub crm: bool,
 }
@@ -187,6 +190,7 @@ impl Apps {
             self.browse,
             self.gateway,
             self.seo,
+            self.topics,
         ];
         users.contains(&true)
     }
@@ -215,6 +219,7 @@ impl Default for Apps {
             browse: true,
             gateway: true,
             seo: true,
+            topics: true,
             invoices: true,
             crm: true,
         }
@@ -337,6 +342,38 @@ impl Seo {
     fn check(&self) -> Result<(), String> {
         if self.pause_ms > 60_000 { return Err("seo.pause_ms must be 60000 at most".into()) }
         if self.search_price >= 0.0 && self.most_cost > 0.0 { Ok(()) } else { Err("seo.search_price and seo.most_cost can't be below 0".into()) }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Topics {
+    /// Lets feeds and pages inside the server's own network be read.
+    pub allow_private_addresses: bool,
+    /// The servers of these networks that are searched.
+    pub mastodon: String,
+    pub lemmy: String,
+    /// Plays all places in tests.
+    #[cfg(test)]
+    pub pretend: String,
+}
+
+impl Default for Topics {
+    fn default() -> Self {
+        Self {
+            allow_private_addresses: false,
+            mastodon: "https://mastodon.social".into(),
+            lemmy: "https://lemmy.world".into(),
+            #[cfg(test)]
+            pretend: String::new(),
+        }
+    }
+}
+
+impl Topics {
+    fn check(&self) -> Result<(), String> {
+        let is_good = |url: &str| url.starts_with("https://") && !url.ends_with('/') && !url[8..].contains('/');
+        if is_good(&self.mastodon) && is_good(&self.lemmy) { Ok(()) } else { Err("topics.mastodon and topics.lemmy must look like https://example.com".into()) }
     }
 }
 
@@ -621,6 +658,7 @@ impl Config {
         config.webtext.check()?;
         config.gateway.check()?;
         config.seo.check()?;
+        config.topics.check()?;
         config.ai.check()?;
         config.browse.check()?;
         Ok(config)

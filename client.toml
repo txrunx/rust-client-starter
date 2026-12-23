@@ -33,6 +33,7 @@ posts = true                   # social posts, planned in a calendar
 charts = true                  # charts from Excel files and Google Sheets
 fleet = true                   # vehicles on a map
 webtext = true                 # turns websites into text and tables
+topics = true                  # what people say about a topic, and a door for AI assistants
 seo = true                     # website checks for Google and AI assistants
 gateway = true                 # one key for many paid services
 browse = true                  # an AI helper that works in a browser
@@ -107,6 +108,11 @@ pause_ms = 500                 # between two pages of a website
 search_web = true              # false for an AI of your own that can't search the web
 search_price = 0.01            # US dollars for one web search
 most_cost = 5.0                # US dollars for one round of questions, then it stops
+
+[topics]
+allow_private_addresses = false # true lets feeds and pages inside your network be read
+mastodon = "https://mastodon.social" # the servers of these networks that are searched
+lemmy = "https://lemmy.world"
 
 [ai]
 model = "claude-opus-5-6"      # the key goes in the environment variable ANTHROPIC_API_KEY

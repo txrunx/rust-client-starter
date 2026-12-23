@@ -17,6 +17,7 @@ pub mod mytime;
 pub mod news;
 pub mod posts;
 pub mod seo;
+pub mod topics;
 pub mod signing;
 pub mod staff;
 pub mod stock;
@@ -50,6 +51,7 @@ pub struct Running {
     pub browse: browse::Engine,
     pub gateway: gateway::Engine,
     pub seo: seo::Engine,
+    pub topics: topics::Engine,
 }
 
 impl Running {
@@ -71,6 +73,7 @@ impl Running {
             browse: browse::Engine::new(config),
             gateway: gateway::Engine::new(config)?,
             seo: seo::Engine::new(config)?,
+            topics: topics::Engine::new(config)?,
         })
     }
 }
@@ -96,6 +99,7 @@ pub fn create_tables(w: &Writer) -> Result<()> {
     browse::create_tables(w)?;
     gateway::create_tables(w)?;
     seo::create_tables(w)?;
+    topics::create_tables(w)?;
     Ok(())
 }
 
@@ -160,6 +164,9 @@ pub fn routes(config: &Config) -> Router<App> {
     }
     if config.apps.seo {
         router = router.merge(seo::routes());
+    }
+    if config.apps.topics {
+        router = router.merge(topics::routes());
     }
     if config.apps.crm {
         router = router.merge(crm::routes());
@@ -240,6 +247,9 @@ pub fn menu(config: &Config) -> Vec<(&'static str, &'static str, Role)> {
     if config.apps.seo {
         menu.push(seo::MENU);
     }
+    if config.apps.topics {
+        menu.push(topics::MENU);
+    }
     if config.apps.crm {
         menu.extend(crm::MENU);
     }
@@ -256,6 +266,9 @@ pub fn menu(config: &Config) -> Vec<(&'static str, &'static str, Role)> {
 }
 
 pub fn start_jobs(app: &App) {
+    if app.config.apps.topics {
+        tokio::spawn(topics::run_looks(app.clone()));
+    }
     if app.config.apps.seo {
         tokio::spawn(seo::run_checks(app.clone()));
     }
@@ -349,6 +362,9 @@ pub fn events(config: &Config) -> Vec<(&'static str, &'static str)> {
     }
     if config.apps.posts {
         events.extend([("post_waiting", "a social post waits for approval"), ("post_failed", "a social post fails")]);
+    }
+    if config.apps.topics {
+        events.push(("topic_found", "something new is found for a topic"));
     }
     if config.apps.seo {
         events.push(("website_worse", "a website gets a worse score"));

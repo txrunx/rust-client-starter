@@ -40,7 +40,9 @@ impl Rules {
             if is_everyone { add(&mut everyone); }
             if is_ours { if let Some(ours) = &mut ours { add(ours); } }
         }
-        Self { sitemaps, ..ours.unwrap_or(everyone) }
+        let mut rules = ours.unwrap_or(everyone);
+        rules.sitemaps = sitemaps;
+        rules
     }
 
     /// The longest rule that fits wins, and "allow" wins a tie.

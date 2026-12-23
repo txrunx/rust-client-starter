@@ -36,6 +36,14 @@ impl Ai {
         match serde_json::from_value::<BetaOutputConfig>(effort) { Ok(effort) => params.output_config(effort), Err(_) => params }
     }
 
+    /// Like `conversation`, for one answer in a fixed shape: a JSON schema.
+    pub fn shaped(&self, system: &str, first: &str, schema: serde_json::Value) -> MessageCreateParams {
+        let mut shape = json!({ "format": { "type": "json_schema", "schema": schema } });
+        if self.settings.base_url.is_empty() { shape["effort"] = self.settings.effort.clone().into(); }
+        let params = self.conversation(system, first);
+        match serde_json::from_value::<BetaOutputConfig>(shape) { Ok(shape) => params.output_config(shape), Err(_) => params }
+    }
+
     /// The next answer, ready to be added to the conversation.
     pub async fn ask(&self, params: &MessageCreateParams) -> std::result::Result<BetaMessage, String> {
         let client = self.client.as_ref().map_err(Clone::clone)?;

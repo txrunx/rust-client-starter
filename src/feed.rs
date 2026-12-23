@@ -22,7 +22,7 @@ impl Item {
 }
 
 /// Plain text without the tags of a web page.
-fn plain(html: &str) -> String {
+pub fn plain(html: &str) -> String {
     let mut out = String::new();
     let mut is_tag = false;
     for c in html.chars() {
