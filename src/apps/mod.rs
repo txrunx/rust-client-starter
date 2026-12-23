@@ -16,6 +16,7 @@ pub mod links;
 pub mod mytime;
 pub mod news;
 pub mod posts;
+pub mod seo;
 pub mod signing;
 pub mod staff;
 pub mod stock;
@@ -48,6 +49,7 @@ pub struct Running {
     pub webtext: webtext::Engine,
     pub browse: browse::Engine,
     pub gateway: gateway::Engine,
+    pub seo: seo::Engine,
 }
 
 impl Running {
@@ -68,6 +70,7 @@ impl Running {
             webtext: webtext::Engine::new(config)?,
             browse: browse::Engine::new(config),
             gateway: gateway::Engine::new(config)?,
+            seo: seo::Engine::new(config)?,
         })
     }
 }
@@ -92,6 +95,7 @@ pub fn create_tables(w: &Writer) -> Result<()> {
     webtext::create_tables(w)?;
     browse::create_tables(w)?;
     gateway::create_tables(w)?;
+    seo::create_tables(w)?;
     Ok(())
 }
 
@@ -153,6 +157,9 @@ pub fn routes(config: &Config) -> Router<App> {
     }
     if config.apps.gateway {
         router = router.merge(gateway::routes());
+    }
+    if config.apps.seo {
+        router = router.merge(seo::routes());
     }
     if config.apps.crm {
         router = router.merge(crm::routes());
@@ -230,6 +237,9 @@ pub fn menu(config: &Config) -> Vec<(&'static str, &'static str, Role)> {
     if config.apps.gateway {
         menu.extend(gateway::MENU);
     }
+    if config.apps.seo {
+        menu.push(seo::MENU);
+    }
     if config.apps.crm {
         menu.extend(crm::MENU);
     }
@@ -246,6 +256,9 @@ pub fn menu(config: &Config) -> Vec<(&'static str, &'static str, Role)> {
 }
 
 pub fn start_jobs(app: &App) {
+    if app.config.apps.seo {
+        tokio::spawn(seo::run_checks(app.clone()));
+    }
     if app.config.apps.uptime {
         tokio::spawn(uptime::run_scheduler(app.clone()));
     }
@@ -336,6 +349,9 @@ pub fn events(config: &Config) -> Vec<(&'static str, &'static str)> {
     }
     if config.apps.posts {
         events.extend([("post_waiting", "a social post waits for approval"), ("post_failed", "a social post fails")]);
+    }
+    if config.apps.seo {
+        events.push(("website_worse", "a website gets a worse score"));
     }
     if config.apps.gateway {
         events.push(("key_used_up", "a key has used up its money"));

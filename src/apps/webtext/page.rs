@@ -1,6 +1,7 @@
 //! Turns one HTML page into clean text (Markdown), its links and rows for a table.
 
 use super::{Field, Take};
+use crate::website::{base, is_block, is_never_text, one_line, shown_text};
 use ego_tree::iter::Edge;
 use reqwest::Url;
 use scraper::{node::Element, ElementRef, Html, Node, Selector};
@@ -8,8 +9,6 @@ use serde::{Deserialize, Serialize};
 
 const MAX_TEXT: usize = 200_000;
 const MAX_ROWS: usize = 1000;
-/// Real pages stay far below this; deeper ones are made to waste time.
-const MAX_DEPTH: usize = 2000;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Page {
@@ -25,33 +24,8 @@ pub fn selector(part: &str) -> Result<Selector, String> {
     Selector::parse(part).map_err(|_| format!("\"{part}\" is not a valid CSS selector, like .price or h2"))
 }
 
-pub fn one_line(text: &str) -> String {
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
-}
-
-pub fn parse(html: &str) -> Result<Html, String> {
-    let document = Html::parse_document(html);
-    let mut depth = 0usize;
-    for edge in document.tree.root().traverse() {
-        match edge { Edge::Open(_) => depth += 1, Edge::Close(_) => depth -= 1 }
-        if depth > MAX_DEPTH { return Err("The page is nested too deeply to read".into()) }
-    }
-    Ok(document)
-}
-
 fn first<'a>(document: &'a Html, part: &str) -> Option<ElementRef<'a>> {
     document.select(&Selector::parse(part).ok()?).next()
-}
-
-/// Addresses in a page can be short, like "../shoes".
-fn base(document: &Html, url: &Url) -> Url {
-    first(document, "base[href]").and_then(|b| url.join(b.attr("href")?).ok()).unwrap_or_else(|| url.clone())
-}
-
-pub fn links(document: &Html, url: &Url) -> Vec<Url> {
-    let base = base(document, url);
-    let Ok(all) = Selector::parse("a[href]") else { return vec![] };
-    document.select(&all).filter_map(|a| base.join(a.attr("href")?.trim()).ok()).filter(|u| matches!(u.scheme(), "http" | "https")).collect()
 }
 
 pub fn read(document: &Html, url: &Url, rows: &str, fields: &[Field]) -> Result<Page, String> {
@@ -80,24 +54,6 @@ pub fn value(row: ElementRef<'_>, field: &Field, part: Option<&Selector>, base: 
     }
 }
 
-/// The text of an element with spaces between its parts, without scripts.
-pub fn shown_text(element: ElementRef<'_>) -> String {
-    let mut out = String::new();
-    let mut hidden = 0usize;
-    for edge in element.traverse() {
-        match edge {
-            Edge::Open(n) => match n.value() {
-                Node::Element(e) if is_never_text(e) => hidden += 1,
-                Node::Text(t) if hidden == 0 => out.push_str(t),
-                Node::Element(e) if is_block(e.name()) => out.push(' '),
-                _ => {}
-            },
-            Edge::Close(n) => if n.value().as_element().is_some_and(is_never_text) { hidden -= 1 },
-        }
-    }
-    out
-}
-
 fn table(document: &Html, base: &Url, rows: &str, fields: &[Field]) -> Result<Vec<Vec<String>>, String> {
     if fields.is_empty() { return Ok(vec![]) }
     let parts = fields.iter().map(|f| if f.part.is_empty() { Ok(None) } else { selector(&f.part).map(Some) }).collect::<Result<Vec<_>, _>>()?;
@@ -108,21 +64,10 @@ fn table(document: &Html, base: &Url, rows: &str, fields: &[Field]) -> Result<Ve
 
 // ---- Text ----
 
-fn is_never_text(e: &Element) -> bool {
-    matches!(e.name(), "script" | "style" | "noscript" | "template" | "head" | "svg" | "iframe" | "select" | "button" | "input" | "textarea" | "canvas" | "object" | "video" | "audio")
-        || e.attr("hidden").is_some() || e.attr("aria-hidden") == Some("true")
-        || e.attr("style").is_some_and(|s| s.replace(' ', "").to_lowercase().contains("display:none"))
-}
-
 /// Menus and the like, which repeat on every page.
 fn is_around(e: &Element) -> bool {
     matches!(e.name(), "nav" | "footer" | "aside") || matches!(e.attr("role"), Some("navigation" | "banner" | "contentinfo" | "search" | "dialog"))
         || e.attr("id").into_iter().chain(e.classes()).any(|n| { let n = n.to_lowercase(); n.contains("cookie") || n.contains("breadcrumb") || n == "skip-link" })
-}
-
-fn is_block(name: &str) -> bool {
-    matches!(name, "address" | "article" | "aside" | "blockquote" | "br" | "dd" | "details" | "div" | "dl" | "dt" | "fieldset" | "figcaption" | "figure" | "footer" | "form" | "h1" | "h2" | "h3"
-        | "h4" | "h5" | "h6" | "header" | "hr" | "li" | "main" | "nav" | "ol" | "p" | "pre" | "section" | "summary" | "table" | "td" | "th" | "tr" | "ul")
 }
 
 fn markdown(document: &Html, base: &Url) -> String {
@@ -302,6 +247,7 @@ fn write(root: ElementRef<'_>, base: &Url, without_menus: bool) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::website::parse;
 
     fn text(body: &str) -> String {
         markdown(&parse(body).unwrap(), &Url::parse("https://a.example/shop/").unwrap()).trim_end().to_owned()
@@ -358,10 +304,5 @@ mod tests {
         let document = parse("<h3><a title='A Light in the Attic'>A Light in the ...</a></h3>").unwrap();
         let field = Field { name: "Title".into(), part: "a".into(), take: Take::Text };
         assert_eq!(read(&document, &Url::parse("https://a.example/").unwrap(), "", &[field]).unwrap().rows[0][0], "A Light in the Attic");
-    }
-
-    #[test]
-    fn deep_nesting_is_refused() {
-        assert!(parse(&"<div>".repeat(5000)).is_err());
     }
 }

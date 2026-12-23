@@ -1,6 +1,7 @@
 //! Finds parts of a page that repeat, like products, so nobody has to write selectors.
 
-use super::page::{one_line, selector, shown_text, value};
+use super::page::{selector, value};
+use crate::website::{one_line, shown_text};
 use super::{Field, Take};
 use reqwest::Url;
 use scraper::{ElementRef, Html};

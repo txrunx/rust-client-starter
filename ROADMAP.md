@@ -33,12 +33,12 @@ Each of these also has its own repository, linked in the [README](README.md).
 | Firecrawl †, Scrapling | Whole websites as Markdown, tables from repeated parts by clicking, spreadsheets, one address for programs |
 | Browser Use | Tasks in plain words in Chrome or Edge, pictures of every step, approval before sending, answers as tables, repeats |
 | Treg | Services behind one key, limits per minute, day and month, costs, answers used again, tools for AI assistants |
+| OpenSEO, Elmo | 25 checks of a whole website, search words from Google, answers of AI assistants, report by link, repeats, alerts |
 
 ## 1. Automation and data
 
 | Inspired by | First version |
 |---|---|
-| OpenSEO, Elmo | Site audits and search or AI visibility |
 | Agent Reach | Web and social reading tools for agents |
 
 ## 2. AI apps

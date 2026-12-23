@@ -33,6 +33,7 @@ posts = true                   # social posts, planned in a calendar
 charts = true                  # charts from Excel files and Google Sheets
 fleet = true                   # vehicles on a map
 webtext = true                 # turns websites into text and tables
+seo = true                     # website checks for Google and AI assistants
 gateway = true                 # one key for many paid services
 browse = true                  # an AI helper that works in a browser
 flows = true                   # automations that work by themselves
@@ -99,6 +100,13 @@ pause_ms = 1000                # between two pages, so websites aren't overloade
 allow_private_addresses = false # true lets services be inside your network
 keep_days = 30                 # the list of calls is deleted after this, the totals stay longer
 currency = "$"
+
+[seo]
+allow_private_addresses = false # true lets websites inside your network be checked
+pause_ms = 500                 # between two pages of a website
+search_web = true              # false for an AI of your own that can't search the web
+search_price = 0.01            # US dollars for one web search
+most_cost = 5.0                # US dollars for one round of questions, then it stops
 
 [ai]
 model = "claude-opus-5-6"      # the key goes in the environment variable ANTHROPIC_API_KEY

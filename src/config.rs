@@ -41,6 +41,8 @@ pub struct Config {
     #[serde(default)]
     pub gateway: Gateway,
     #[serde(default)]
+    pub seo: Seo,
+    #[serde(default)]
     pub ai: Ai,
     #[serde(default)]
     pub browse: Browse,
@@ -156,6 +158,7 @@ pub struct Apps {
     pub webtext: bool,
     pub browse: bool,
     pub gateway: bool,
+    pub seo: bool,
     pub invoices: bool,
     pub crm: bool,
 }
@@ -183,6 +186,7 @@ impl Apps {
             self.flows,
             self.browse,
             self.gateway,
+            self.seo,
         ];
         users.contains(&true)
     }
@@ -210,6 +214,7 @@ impl Default for Apps {
             webtext: true,
             browse: true,
             gateway: true,
+            seo: true,
             invoices: true,
             crm: true,
         }
@@ -304,6 +309,34 @@ impl Default for Gateway {
 impl Gateway {
     fn check(&self) -> Result<(), String> {
         if (1..=3650).contains(&self.keep_days) { Ok(()) } else { Err("gateway.keep_days must be between 1 and 3650".into()) }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Seo {
+    /// Lets websites inside the server's own network be checked.
+    pub allow_private_addresses: bool,
+    /// Between two pages of a website.
+    pub pause_ms: u64,
+    /// Whether the AI may search the web. An AI of your own often can't.
+    pub search_web: bool,
+    /// What one web search costs, in US dollars.
+    pub search_price: f64,
+    /// Questions stop when a round has cost this much, in US dollars.
+    pub most_cost: f64,
+}
+
+impl Default for Seo {
+    fn default() -> Self {
+        Self { allow_private_addresses: false, pause_ms: 500, search_web: true, search_price: 0.01, most_cost: 5.0 }
+    }
+}
+
+impl Seo {
+    fn check(&self) -> Result<(), String> {
+        if self.pause_ms > 60_000 { return Err("seo.pause_ms must be 60000 at most".into()) }
+        if self.search_price >= 0.0 && self.most_cost > 0.0 { Ok(()) } else { Err("seo.search_price and seo.most_cost can't be below 0".into()) }
     }
 }
 
@@ -587,6 +620,7 @@ impl Config {
         config.flows.check()?;
         config.webtext.check()?;
         config.gateway.check()?;
+        config.seo.check()?;
         config.ai.check()?;
         config.browse.check()?;
         Ok(config)

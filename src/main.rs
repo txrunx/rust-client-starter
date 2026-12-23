@@ -21,6 +21,7 @@ mod qr;
 mod tests;
 mod ui;
 mod web;
+mod website;
 
 use axum::extract::{Request, State};
 use axum::http::{header, HeaderName, HeaderValue, StatusCode};

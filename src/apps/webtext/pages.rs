@@ -242,7 +242,7 @@ async fn table_view(app: &App, user: &User, site: &Site, query: &TableQuery, err
     let done = match found {
         Err(e) => Err(e),
         Ok((html, url)) => tokio::task::spawn_blocking(move || {
-            let document = page::parse(&html)?;
+            let document = crate::website::parse(&html)?;
             Ok(if chosen.is_empty() { (repeated(&document), vec![]) } else { (vec![], fields(&document, &chosen, &url)?) })
         }).await.map_err(AppError::internal)?,
     };

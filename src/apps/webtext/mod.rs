@@ -4,7 +4,6 @@ mod crawl;
 mod guess;
 mod page;
 mod pages;
-mod robots;
 #[cfg(test)]
 mod tests;
 

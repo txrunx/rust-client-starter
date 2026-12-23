@@ -1,14 +1,16 @@
 //! Reads a website page by page, slowly and by its rules.
 
 use super::page::{self, Page};
-use super::robots::{addresses, Rules, NAME};
 use super::*;
 use crate::jobs::Claim;
 use crate::public_web::literal_is_private;
 use crate::web::{decode, explain, read_body};
+use crate::website::{addresses, host_of, is_file, links, parse, path_of, plain, Rules};
 use reqwest::Url;
 use std::collections::{HashSet, VecDeque};
 
+/// What we call ourselves. Websites can address us by this name.
+const NAME: &str = "website-reader";
 const MAX_BODY: usize = 3 * 1024 * 1024;
 const MAX_ALL: usize = 60_000_000;
 const MOST_IN_LINE: usize = 20_000;
@@ -39,14 +41,10 @@ async fn get(app: &App, url: &Url, max: usize) -> std::result::Result<Answer, Re
 async fn rules(app: &App, url: &Url) -> std::result::Result<Rules, String> {
     let Ok(address) = url.join("/robots.txt") else { return Ok(Rules::default()) };
     match get(app, &address, 500_000).await {
-        Ok(answer) => Ok(Rules::parse(&String::from_utf8_lossy(&answer.body))),
+        Ok(answer) => Ok(Rules::parse(&String::from_utf8_lossy(&answer.body), NAME)),
         Err(r) if (400..500).contains(&r.status) && r.status != 429 => Ok(Rules::default()),
         Err(r) => Err(format!("The rules of the website (robots.txt) can't be read. {}", r.why)),
     }
-}
-
-fn path_of(url: &Url) -> String {
-    url.query().map_or_else(|| url.path().to_owned(), |q| format!("{}?{q}", url.path()))
 }
 
 type Read = (Page, Vec<Url>);
@@ -61,8 +59,8 @@ async fn load(app: &App, url: &Url, site: &SiteSettings) -> std::result::Result<
     let done = tokio::task::spawn_blocking(move || {
         let text = decode(&answer.body, &answer.kind, is_html);
         if !is_html { return Ok((Page { url: answer.url.to_string(), text, ..Default::default() }, vec![])) }
-        let document = page::parse(&text)?;
-        Ok((page::read(&document, &answer.url, &rows, &fields)?, page::links(&document, &answer.url)))
+        let document = parse(&text)?;
+        Ok((page::read(&document, &answer.url, &rows, &fields)?, links(&document, &answer.url)))
     });
     done.await.map_err(|_| "The page could not be read".to_owned()).and_then(|r| r).map(Some).map_err(|why| Refused { why, status: 0 })
 }
@@ -81,27 +79,6 @@ pub async fn html(app: &App, address: &str) -> std::result::Result<(String, Url)
     if !rules(app, &url).await?.allow(&path_of(&url)) { return Err("The website doesn't allow programs to read this page (robots.txt)".into()) }
     let answer = get(app, &url, MAX_BODY).await.map_err(|r| r.why)?;
     Ok((decode(&answer.body, &answer.kind, true), answer.url))
-}
-
-/// The same page under the same name: without the part after # and the marks of advertising.
-fn plain(mut url: Url) -> Url {
-    url.set_fragment(None);
-    let is_mark = |k: &str| k.starts_with("utm_") || matches!(k, "fbclid" | "gclid" | "msclkid" | "mc_cid" | "mc_eid");
-    if url.query_pairs().any(|(k, _)| is_mark(&k)) {
-        let rest: Vec<(String, String)> = url.query_pairs().filter(|(k, _)| !is_mark(k)).map(|(k, v)| (k.into_owned(), v.into_owned())).collect();
-        url.set_query(None);
-        if !rest.is_empty() { url.query_pairs_mut().extend_pairs(rest); }
-    }
-    url
-}
-
-fn host_of(url: &Url) -> (String, Option<u16>) {
-    (url.host_str().unwrap_or("").trim_start_matches("www.").to_owned(), url.port_or_known_default().filter(|p| *p != 80 && *p != 443))
-}
-
-fn is_file(url: &Url) -> bool {
-    const FILES: [&str; 28] = ["jpg", "jpeg", "png", "gif", "webp", "svg", "ico", "pdf", "zip", "gz", "rar", "7z", "mp3", "mp4", "mov", "avi", "webm", "css", "js", "json", "xml", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "exe"];
-    url.path().rsplit('/').next().and_then(|n| n.rsplit_once('.')).is_some_and(|(_, end)| FILES.contains(&end.to_lowercase().as_str()))
 }
 
 struct Line { waiting: VecDeque<Url>, seen: HashSet<String>, only: Vec<String>, skip: Vec<String> }
