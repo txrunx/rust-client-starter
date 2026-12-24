@@ -52,6 +52,27 @@ impl Ai {
         Ok(answer)
     }
 
+    /// Like `conversation`, but with little thinking, for people who wait on the phone.
+    pub fn quick(&self, system: &str, first: &str) -> MessageCreateParams {
+        let params = self.conversation(system, first);
+        if !self.settings.base_url.is_empty() { return params }
+        match serde_json::from_value::<BetaOutputConfig>(json!({ "effort": "low" })) { Ok(effort) => params.output_config(effort), Err(_) => params }
+    }
+
+    /// Like `ask`, but gives each piece of text as soon as it is there, with the cost so far. Dropping it stops the answer.
+    pub async fn listen(&self, params: &MessageCreateParams, mut piece: impl FnMut(&str, f64)) -> std::result::Result<BetaMessage, String> {
+        let client = self.client.as_ref().map_err(Clone::clone)?;
+        let broken = |e: &dyn std::fmt::Display| { eprintln!("the AI's answer broke off: {e}"); "The AI's answer broke off".to_owned() };
+        let mut stream = client.beta().messages().create_stream(params).accumulate().await.map_err(|e| explain(&e))?;
+        while let Some(event) = stream.try_next().await.map_err(|e| broken(&e))? {
+            let cost = stream.message_so_far().map_or(0.0, |m| self.cost(&m.usage));
+            piece(event.text_delta().unwrap_or(""), cost);
+        }
+        let mut answer = stream.final_message().await.map_err(|e| broken(&e))?;
+        clean(&mut answer.content);
+        Ok(answer)
+    }
+
     /// What an answer cost in US dollars, if the price is known.
     pub fn cost(&self, usage: &BetaUsage) -> f64 {
         let p = &self.settings;

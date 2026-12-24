@@ -37,6 +37,7 @@ bots = true                    # assistants that answer questions from your docu
 convert = true                 # documents as clean text, tables and lists
 slides = true                  # presentations from a text
 team = true                    # AI helpers with their own job, notes, files and routines
+phone = true                   # answers phone calls, notes requests, connects to a person
 study = true                   # notebooks: questions, notes and practice cards from your own sources
 topics = true                  # what people say about a topic, and a door for AI assistants
 seo = true                     # website checks for Google and AI assistants
@@ -134,6 +135,11 @@ most_per_month = 50.0          # US dollars that the AI may cost for filling in 
 
 [slides]
 most_per_month = 50.0          # US dollars that the AI may cost for writing slides
+
+[phone]
+keep_days = 90                 # calls are deleted after so many days, 0 keeps them
+most_minutes = 10              # then the assistant says goodbye
+most_per_month = 50.0          # US dollars that the AI may cost
 
 [team]
 allow_private_addresses = false # true lets helpers read pages inside your network

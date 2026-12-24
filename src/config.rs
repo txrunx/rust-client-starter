@@ -53,6 +53,8 @@ pub struct Config {
     #[serde(default)]
     pub team: Team,
     #[serde(default)]
+    pub phone: Phone,
+    #[serde(default)]
     pub bots: Bots,
     #[serde(default)]
     pub ai: Ai,
@@ -176,6 +178,7 @@ pub struct Apps {
     pub convert: bool,
     pub slides: bool,
     pub team: bool,
+    pub phone: bool,
     pub bots: bool,
     pub invoices: bool,
     pub crm: bool,
@@ -194,6 +197,7 @@ impl Apps {
         let users = [
             self.uptime,
             self.team,
+            self.phone,
             self.changes,
             self.chats,
             self.signing,
@@ -241,6 +245,7 @@ impl Default for Apps {
             convert: true,
             slides: true,
             team: true,
+            phone: true,
             bots: true,
             invoices: true,
             crm: true,
@@ -505,6 +510,29 @@ impl Default for Team {
 impl Team {
     fn check(&self) -> Result<(), String> {
         if self.keep_days <= 3650 && self.most_per_answer > 0.0 && self.most_per_month > 0.0 { Ok(()) } else { Err("team.keep_days must be 3650 at most, and the highest costs more than 0".into()) }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Phone {
+    /// Calls are deleted after this many days. 0 keeps them.
+    pub keep_days: u64,
+    /// The assistant says goodbye after this time.
+    pub most_minutes: u64,
+    /// What the AI may cost, in US dollars.
+    pub most_per_month: f64,
+}
+
+impl Default for Phone {
+    fn default() -> Self {
+        Self { keep_days: 90, most_minutes: 10, most_per_month: 50.0 }
+    }
+}
+
+impl Phone {
+    fn check(&self) -> Result<(), String> {
+        if self.keep_days <= 3650 && (1..=60).contains(&self.most_minutes) && self.most_per_month > 0.0 { Ok(()) } else { Err("phone.keep_days must be 3650 at most, phone.most_minutes 1 to 60, and phone.most_per_month more than 0".into()) }
     }
 }
 
@@ -794,6 +822,7 @@ impl Config {
         config.convert.check()?;
         config.slides.check()?;
         config.team.check()?;
+        config.phone.check()?;
         config.bots.check()?;
         config.ai.check()?;
         config.browse.check()?;

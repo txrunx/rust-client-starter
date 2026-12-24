@@ -3,12 +3,13 @@ name = "client-starter"
 version = "0.1.0"
 edition = "2021"
 publish = false
-description = "Ready-made client dashboard in Rust: CRM, invoicing, newsletters, surveys, chat forms, document signing, shared inbox, staff records, stock, paper archive, documents as text and tables, presentations, social posts, charts from spreadsheets, vehicles on a map, computer time, automations, browser helper, one key for many services, website checks for search engines, website reader, assistants that answer from documents, notebooks with practice cards, a team of AI helpers, topic watch with a door for AI assistants, short links, uptime and page tracking"
+description = "Ready-made client dashboard in Rust: CRM, invoicing, newsletters, surveys, chat forms, document signing, shared inbox, staff records, stock, paper archive, documents as text and tables, presentations, social posts, charts from spreadsheets, vehicles on a map, computer time, automations, browser helper, one key for many services, website checks for search engines, website reader, assistants that answer from documents, notebooks with practice cards, a team of AI helpers, a phone assistant, topic watch with a door for AI assistants, short links, uptime and page tracking"
 
 [dependencies]
 anthropic = { version = "0.4.0", default-features = false, features = ["native-tls"] }
 argon2 = "0.6"
-axum = { version = "0.8", features = ["multipart"] }
+axum = { version = "0.8", features = ["multipart", "ws"] }
+base64 = "0.23"
 calamine = "0.40"
 csv = "1"
 ego-tree = "0.11"
@@ -16,6 +17,7 @@ encoding_rs = "0.8"
 futures-util = { version = "0.3.34", default-features = false, features = ["sink"] }
 getrandom = "0.3"
 hayro = "0.10"
+hmac = "0.13"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
 lettre = { version = "0.11.26", default-features = false, features = ["builder", "smtp-transport", "pool", "tokio1", "tokio1-native-tls"] }
 lopdf = { version = "0.48", default-features = false }
@@ -33,6 +35,7 @@ rten = "0.28"
 scraper = "0.29"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+sha1 = "0.11"
 sha2 = "0.11"
 similar = "3"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "io-util", "time", "sync", "signal", "process"] }
