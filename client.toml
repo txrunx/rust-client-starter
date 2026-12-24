@@ -34,6 +34,7 @@ charts = true                  # charts from Excel files and Google Sheets
 fleet = true                   # vehicles on a map
 webtext = true                 # turns websites into text and tables
 bots = true                    # assistants that answer questions from your documents
+convert = true                 # documents as clean text, tables and lists
 study = true                   # notebooks: questions, notes and practice cards from your own sources
 topics = true                  # what people say about a topic, and a door for AI assistants
 seo = true                     # website checks for Google and AI assistants
@@ -124,6 +125,10 @@ keep_days = 90                 # conversations are deleted so long after the las
 allow_private_addresses = false # true lets websites inside your network be read
 most_per_day = 100             # questions, notes and sets of cards for each person
 most_per_month = 50.0          # US dollars that the AI may cost for all notebooks together
+
+[convert]
+keep_days = 0                  # documents are deleted after so many days, 0 keeps them
+most_per_month = 50.0          # US dollars that the AI may cost for filling in lists
 
 [ai]
 model = "claude-opus-5-6"      # the key goes in the environment variable ANTHROPIC_API_KEY

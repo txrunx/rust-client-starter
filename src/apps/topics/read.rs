@@ -3,7 +3,8 @@
 use super::places::{get, json};
 use super::*;
 use crate::web::decode;
-use crate::website::{parse, path_of, Rules};
+use crate::robots::{path_of, Rules};
+use crate::website::parse;
 
 /// More than an assistant can use at once.
 const MOST_TEXT: usize = 60_000;

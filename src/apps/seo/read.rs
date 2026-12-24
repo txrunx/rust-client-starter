@@ -3,7 +3,8 @@
 use super::*;
 use crate::public_web::literal_is_private;
 use crate::web::{decode, explain, read_body};
-use crate::website::{addresses, base, host_of, is_file, one_line, parse, path_of, plain, shown_text, Rules};
+use crate::robots::{path_of, Rules};
+use crate::website::{addresses, base, host_of, is_file, one_line, parse, plain, shown_text};
 use reqwest::Url;
 use scraper::{Html, Selector};
 use std::collections::VecDeque;

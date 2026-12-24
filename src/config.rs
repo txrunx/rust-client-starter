@@ -47,6 +47,8 @@ pub struct Config {
     #[serde(default)]
     pub study: Study,
     #[serde(default)]
+    pub convert: Convert,
+    #[serde(default)]
     pub bots: Bots,
     #[serde(default)]
     pub ai: Ai,
@@ -167,6 +169,7 @@ pub struct Apps {
     pub seo: bool,
     pub topics: bool,
     pub study: bool,
+    pub convert: bool,
     pub bots: bool,
     pub invoices: bool,
     pub crm: bool,
@@ -228,6 +231,7 @@ impl Default for Apps {
             seo: true,
             topics: true,
             study: true,
+            convert: true,
             bots: true,
             invoices: true,
             crm: true,
@@ -427,6 +431,27 @@ impl Default for Study {
 impl Study {
     fn check(&self) -> Result<(), String> {
         if self.most_per_day > 0 && self.most_per_month > 0.0 { Ok(()) } else { Err("study.most_per_day and study.most_per_month must be more than 0".into()) }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Convert {
+    /// Documents are deleted after this many days. 0 keeps them.
+    pub keep_days: u64,
+    /// What the AI may cost for filling in lists, in US dollars.
+    pub most_per_month: f64,
+}
+
+impl Default for Convert {
+    fn default() -> Self {
+        Self { keep_days: 0, most_per_month: 50.0 }
+    }
+}
+
+impl Convert {
+    fn check(&self) -> Result<(), String> {
+        if self.keep_days <= 3650 && self.most_per_month > 0.0 { Ok(()) } else { Err("convert.keep_days must be 3650 at most, and convert.most_per_month more than 0".into()) }
     }
 }
 
@@ -713,6 +738,7 @@ impl Config {
         config.seo.check()?;
         config.topics.check()?;
         config.study.check()?;
+        config.convert.check()?;
         config.bots.check()?;
         config.ai.check()?;
         config.browse.check()?;

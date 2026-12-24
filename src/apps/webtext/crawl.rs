@@ -5,7 +5,8 @@ use super::*;
 use crate::jobs::Claim;
 use crate::public_web::literal_is_private;
 use crate::web::{decode, explain, read_body};
-use crate::website::{addresses, host_of, is_file, links, parse, path_of, plain, Rules};
+use crate::robots::{path_of, Rules};
+use crate::website::{addresses, host_of, is_file, links, parse, plain};
 use reqwest::Url;
 use std::collections::{HashSet, VecDeque};
 
