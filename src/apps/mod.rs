@@ -25,6 +25,7 @@ pub mod slides;
 pub mod team;
 pub mod bots;
 pub mod signing;
+pub mod speech;
 pub mod staff;
 pub mod stock;
 pub mod surveys;
@@ -63,6 +64,7 @@ pub struct Running {
     pub slides: slides::Engine,
     pub team: team::Engine,
     pub phone: phone::Engine,
+    pub speech: speech::Engine,
     pub bots: bots::Engine,
 }
 
@@ -91,6 +93,7 @@ impl Running {
             slides: slides::Engine::new(config),
             team: team::Engine::new(config)?,
             phone: phone::Engine::new(config),
+            speech: speech::Engine::default(),
             bots: bots::Engine::new(config)?,
         })
     }
@@ -123,6 +126,7 @@ pub fn create_tables(w: &Writer) -> Result<()> {
     slides::create_tables(w)?;
     team::create_tables(w)?;
     phone::create_tables(w)?;
+    speech::create_tables(w)?;
     bots::create_tables(w)?;
     Ok(())
 }
@@ -203,6 +207,9 @@ pub fn routes(config: &Config) -> Router<App> {
     }
     if config.apps.team {
         router = router.merge(team::routes());
+    }
+    if config.apps.speech {
+        router = router.merge(speech::routes(&config.speech));
     }
     if config.apps.phone {
         router = router.merge(phone::routes());
@@ -304,6 +311,9 @@ pub fn menu(config: &Config) -> Vec<(&'static str, &'static str, Role)> {
     if config.apps.team {
         menu.push(team::MENU);
     }
+    if config.apps.speech {
+        menu.extend(speech::MENU);
+    }
     if config.apps.phone {
         menu.push(phone::MENU);
     }
@@ -334,6 +344,9 @@ pub fn start_jobs(app: &App) {
     }
     if app.config.apps.slides {
         if let Err(e) = slides::after_restart(app) { eprintln!("presentations: {}", e.message); }
+    }
+    if app.config.apps.speech {
+        tokio::spawn(speech::run_work(app.clone()));
     }
     if app.config.apps.phone {
         if let Err(e) = phone::after_restart(app) { eprintln!("phone calls: {}", e.message); }
@@ -415,6 +428,7 @@ pub fn tidy(app: &App) -> Result<()> {
     convert::forget_old(app)?;
     team::forget_old(app)?;
     phone::forget_old(app)?;
+    speech::forget_old(app)?;
     Ok(())
 }
 
@@ -463,6 +477,9 @@ pub fn events(config: &Config) -> Vec<(&'static str, &'static str)> {
     }
     if config.apps.team {
         events.extend([("team_asks", "someone of the AI team needs an answer"), ("routine_done", "a routine of the AI team is done")]);
+    }
+    if config.apps.speech {
+        events.push(("recording_written", "a recording is written down"));
     }
     if config.apps.phone {
         events.push(("phone_request", "the phone assistant notes a request"));

@@ -38,6 +38,7 @@ Each one works in this dashboard, and also has its own repository with only that
 | Social posts | Plan posts in a calendar and publish them on several networks | [Guide](src/apps/posts/README.md) | [rust-social-planner](https://github.com/txrunx/rust-social-planner) |
 | Uptime monitor | Website and port checks, outages, status page | [Guide](src/apps/uptime/README.md) | [rust-uptime-monitor](https://github.com/txrunx/rust-uptime-monitor) |
 | Page tracker | Shows and sends what changed on a web page | [Guide](src/apps/changes/README.md) | [rust-page-tracker](https://github.com/txrunx/rust-page-tracker) |
+| Recordings and voice-overs | Writes down recordings with times and speakers, makes subtitles, reads texts aloud | [Guide](src/apps/speech/README.md) | [rust-speech-studio](https://github.com/txrunx/rust-speech-studio) |
 | Phone assistant | Answers calls, notes requests and connects callers to a person | [Guide](src/apps/phone/README.md) | [rust-phone-assistant](https://github.com/txrunx/rust-phone-assistant) |
 
 ## What they share

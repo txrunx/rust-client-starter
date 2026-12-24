@@ -37,6 +37,7 @@ bots = true                    # assistants that answer questions from your docu
 convert = true                 # documents as clean text, tables and lists
 slides = true                  # presentations from a text
 team = true                    # AI helpers with their own job, notes, files and routines
+speech = true                  # recordings as text with speakers, subtitles, voice-overs
 phone = true                   # answers phone calls, notes requests, connects to a person
 study = true                   # notebooks: questions, notes and practice cards from your own sources
 topics = true                  # what people say about a topic, and a door for AI assistants
@@ -140,6 +141,11 @@ most_per_month = 50.0          # US dollars that the AI may cost for writing sli
 keep_days = 90                 # calls are deleted after so many days, 0 keeps them
 most_minutes = 10              # then the assistant says goodbye
 most_per_month = 50.0          # US dollars that the AI may cost
+
+[speech]
+keep_days = 0                  # recordings and voice-overs are deleted after so many days, 0 keeps them
+most_minutes = 120             # the longest recording
+most_megabytes = 500           # the largest file
 
 [team]
 allow_private_addresses = false # true lets helpers read pages inside your network

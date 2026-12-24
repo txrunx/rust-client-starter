@@ -3,7 +3,7 @@ name = "client-starter"
 version = "0.1.0"
 edition = "2021"
 publish = false
-description = "Ready-made client dashboard in Rust: CRM, invoicing, newsletters, surveys, chat forms, document signing, shared inbox, staff records, stock, paper archive, documents as text and tables, presentations, social posts, charts from spreadsheets, vehicles on a map, computer time, automations, browser helper, one key for many services, website checks for search engines, website reader, assistants that answer from documents, notebooks with practice cards, a team of AI helpers, a phone assistant, topic watch with a door for AI assistants, short links, uptime and page tracking"
+description = "Ready-made client dashboard in Rust: CRM, invoicing, newsletters, surveys, chat forms, document signing, shared inbox, staff records, stock, paper archive, documents as text and tables, presentations, social posts, charts from spreadsheets, transcripts and voice-overs, vehicles on a map, computer time, automations, browser helper, one key for many services, website checks for search engines, website reader, assistants that answer from documents, notebooks with practice cards, a team of AI helpers, a phone assistant, topic watch with a door for AI assistants, short links, uptime and page tracking"
 
 [dependencies]
 anthropic = { version = "0.4.0", default-features = false, features = ["native-tls"] }
@@ -22,6 +22,7 @@ image = { version = "0.25", default-features = false, features = ["jpeg", "png"]
 lettre = { version = "0.11.26", default-features = false, features = ["builder", "smtp-transport", "pool", "tokio1", "tokio1-native-tls"] }
 lopdf = { version = "0.48", default-features = false }
 maud = { version = "0.27", features = ["axum"] }
+misaki-rs = { version = "0.12", default-features = false, features = ["gb"] }
 ocrs = "0.14"
 pdf-extract = "0.12"
 pdf-writer = "0.16"
@@ -31,13 +32,18 @@ qrcodegen = "1.8.0"
 quick-xml = "0.42"
 redb = "5"
 reqwest = { version = "0.13", default-features = false, features = ["native-tls", "json", "multipart"] }
-rten = "0.28"
+rten = { version = "0.28", features = ["random"] }
+rten-generate = "0.28"
+rten-tensor = "0.28"
+rustfft = "6"
 scraper = "0.29"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha1 = "0.11"
 sha2 = "0.11"
 similar = "3"
+symphonia = { version = "0.6", features = ["aac", "alac", "isomp4", "mp3", "aiff"] }
+symphonia-opus = "0.1.3"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "io-util", "time", "sync", "signal", "process"] }
 tokio-tungstenite = { version = "0.30.0", default-features = false, features = ["handshake", "connect"] }
 toml = "1"
