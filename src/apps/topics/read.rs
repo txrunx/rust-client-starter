@@ -3,7 +3,7 @@
 use super::places::{get, json};
 use super::*;
 use crate::web::decode;
-use crate::website::{one_line, parse, path_of, Rules};
+use crate::website::{parse, path_of, Rules};
 
 /// More than an assistant can use at once.
 const MOST_TEXT: usize = 60_000;
@@ -107,8 +107,8 @@ async fn page(app: &App, url: &url::Url) -> Done {
         let text = decode(&answer.body, &answer.kind, is_html);
         if !is_html { return Ok(Read { text, ..Default::default() }) }
         let document = parse(&text)?;
-        let title = scraper::Selector::parse("title").ok().and_then(|t| document.select(&t).next().map(|t| one_line(&t.text().collect::<String>()))).unwrap_or_default();
-        Ok(Read { title, text: crate::markdown::markdown(&document, &crate::website::base(&document, &answer.url)), ..Default::default() })
+        let (title, text) = crate::markdown::title_and_text(&document, &crate::website::base(&document, &answer.url));
+        Ok(Read { title, text, ..Default::default() })
     });
     done.await.map_err(|_| "The page could not be read".to_owned())?
 }

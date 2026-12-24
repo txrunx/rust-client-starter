@@ -35,12 +35,12 @@ Each of these also has its own repository, linked in the [README](README.md).
 | Treg | Services behind one key, limits per minute, day and month, costs, answers used again, tools for AI assistants |
 | OpenSEO, Elmo | 25 checks of a whole website, search words from Google, answers of AI assistants, report by link, repeats, alerts |
 | Agent Reach | Posts and questions from eight open places, weekly summary with links, page for clients, tools for AI assistants |
+| Dify † | Answers from files and websites with sources, open questions, tools, website chat, limits, one address for programs |
 
 ## AI apps
 
 | Inspired by | First version |
 |---|---|
-| Dify † | Chat apps with documents and tools |
 | Open Notebook, DeepTutor | Ask questions about your own sources |
 | Docling | Documents to clean text |
 | Presenton | Slides from a prompt |

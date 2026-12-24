@@ -18,6 +18,7 @@ pub mod news;
 pub mod posts;
 pub mod seo;
 pub mod topics;
+pub mod bots;
 pub mod signing;
 pub mod staff;
 pub mod stock;
@@ -52,6 +53,7 @@ pub struct Running {
     pub gateway: gateway::Engine,
     pub seo: seo::Engine,
     pub topics: topics::Engine,
+    pub bots: bots::Engine,
 }
 
 impl Running {
@@ -74,6 +76,7 @@ impl Running {
             gateway: gateway::Engine::new(config)?,
             seo: seo::Engine::new(config)?,
             topics: topics::Engine::new(config)?,
+            bots: bots::Engine::new(config)?,
         })
     }
 }
@@ -100,6 +103,7 @@ pub fn create_tables(w: &Writer) -> Result<()> {
     gateway::create_tables(w)?;
     seo::create_tables(w)?;
     topics::create_tables(w)?;
+    bots::create_tables(w)?;
     Ok(())
 }
 
@@ -167,6 +171,9 @@ pub fn routes(config: &Config) -> Router<App> {
     }
     if config.apps.topics {
         router = router.merge(topics::routes());
+    }
+    if config.apps.bots {
+        router = router.merge(bots::routes());
     }
     if config.apps.crm {
         router = router.merge(crm::routes());
@@ -250,6 +257,9 @@ pub fn menu(config: &Config) -> Vec<(&'static str, &'static str, Role)> {
     if config.apps.topics {
         menu.push(topics::MENU);
     }
+    if config.apps.bots {
+        menu.push(bots::MENU);
+    }
     if config.apps.crm {
         menu.extend(crm::MENU);
     }
@@ -266,6 +276,9 @@ pub fn menu(config: &Config) -> Vec<(&'static str, &'static str, Role)> {
 }
 
 pub fn start_jobs(app: &App) {
+    if app.config.apps.bots {
+        tokio::spawn(bots::run_learner(app.clone()));
+    }
     if app.config.apps.topics {
         tokio::spawn(topics::run_looks(app.clone()));
     }
@@ -328,6 +341,7 @@ pub fn tidy(app: &App) -> Result<()> {
     uptime::remove_old_checks(app)?;
     news::forget_unconfirmed(app)?;
     chats::forget_unfinished(app)?;
+    bots::forget_old(app)?;
     fleet::forget_old(app)?;
     mytime::forget_old(app)?;
     flows::forget_old(app)?;
@@ -362,6 +376,10 @@ pub fn events(config: &Config) -> Vec<(&'static str, &'static str)> {
     }
     if config.apps.posts {
         events.extend([("post_waiting", "a social post waits for approval"), ("post_failed", "a social post fails")]);
+    }
+    if config.apps.bots {
+        events.push(("message_left", "someone leaves a message with an assistant"));
+        events.push(("assistant_stopped", "an assistant has used its money for the month"));
     }
     if config.apps.topics {
         events.push(("topic_found", "something new is found for a topic"));

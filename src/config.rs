@@ -45,6 +45,8 @@ pub struct Config {
     #[serde(default)]
     pub topics: Topics,
     #[serde(default)]
+    pub bots: Bots,
+    #[serde(default)]
     pub ai: Ai,
     #[serde(default)]
     pub browse: Browse,
@@ -162,6 +164,7 @@ pub struct Apps {
     pub gateway: bool,
     pub seo: bool,
     pub topics: bool,
+    pub bots: bool,
     pub invoices: bool,
     pub crm: bool,
 }
@@ -191,6 +194,7 @@ impl Apps {
             self.gateway,
             self.seo,
             self.topics,
+            self.bots,
         ];
         users.contains(&true)
     }
@@ -220,6 +224,7 @@ impl Default for Apps {
             gateway: true,
             seo: true,
             topics: true,
+            bots: true,
             invoices: true,
             crm: true,
         }
@@ -374,6 +379,27 @@ impl Topics {
     fn check(&self) -> Result<(), String> {
         let is_good = |url: &str| url.starts_with("https://") && !url.ends_with('/') && !url[8..].contains('/');
         if is_good(&self.mastodon) && is_good(&self.lemmy) { Ok(()) } else { Err("topics.mastodon and topics.lemmy must look like https://example.com".into()) }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Bots {
+    /// Lets websites and tools inside the server's own network be used.
+    pub allow_private_addresses: bool,
+    /// Conversations are deleted so many days after the last question.
+    pub keep_days: u64,
+}
+
+impl Default for Bots {
+    fn default() -> Self {
+        Self { allow_private_addresses: false, keep_days: 90 }
+    }
+}
+
+impl Bots {
+    fn check(&self) -> Result<(), String> {
+        if (1..=3650).contains(&self.keep_days) { Ok(()) } else { Err("bots.keep_days must be between 1 and 3650".into()) }
     }
 }
 
@@ -659,6 +685,7 @@ impl Config {
         config.gateway.check()?;
         config.seo.check()?;
         config.topics.check()?;
+        config.bots.check()?;
         config.ai.check()?;
         config.browse.check()?;
         Ok(config)

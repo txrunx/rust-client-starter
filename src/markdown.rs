@@ -13,6 +13,12 @@ fn is_around(e: &Element) -> bool {
         || e.attr("id").into_iter().chain(e.classes()).any(|n| { let n = n.to_lowercase(); n.contains("cookie") || n.contains("breadcrumb") || n == "skip-link" })
 }
 
+/// The title and the text of a page.
+pub fn title_and_text(document: &Html, base: &Url) -> (String, String) {
+    let title = Selector::parse("title").ok().and_then(|t| document.select(&t).next().map(|t| one_line(&t.text().collect::<String>()))).unwrap_or_default();
+    (title, markdown(document, base))
+}
+
 pub fn markdown(document: &Html, base: &Url) -> String {
     let body = document.root_element();
     let main = ["main", "[role=main]", "article"].iter().find_map(|part| {
