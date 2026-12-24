@@ -36,6 +36,7 @@ webtext = true                 # turns websites into text and tables
 bots = true                    # assistants that answer questions from your documents
 convert = true                 # documents as clean text, tables and lists
 slides = true                  # presentations from a text
+team = true                    # AI helpers with their own job, notes, files and routines
 study = true                   # notebooks: questions, notes and practice cards from your own sources
 topics = true                  # what people say about a topic, and a door for AI assistants
 seo = true                     # website checks for Google and AI assistants
@@ -133,6 +134,12 @@ most_per_month = 50.0          # US dollars that the AI may cost for filling in 
 
 [slides]
 most_per_month = 50.0          # US dollars that the AI may cost for writing slides
+
+[team]
+allow_private_addresses = false # true lets helpers read pages inside your network
+keep_days = 0                  # chats are deleted after so many days, 0 keeps them
+most_per_answer = 2.0          # US dollars that the AI may cost for one answer
+most_per_month = 50.0          # and for all helpers together
 
 [ai]
 model = "claude-opus-5-6"      # the key goes in the environment variable ANTHROPIC_API_KEY

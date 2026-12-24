@@ -11,8 +11,8 @@ use axum::http::header;
 use axum::response::{IntoResponse, Redirect, Response};
 use axum::Form;
 use cards::Mark;
-use maud::{html, Markup, PreEscaped};
-use pulldown_cmark::{html::push_html, Event, Options, Parser, Tag, TagEnd};
+use maud::{html, Markup};
+use crate::rich::shown;
 
 pub const MENU: (&str, &str, Role) = ("/study", "Notebooks", Role::Viewer);
 
@@ -21,18 +21,6 @@ type Fields = Vec<(String, String)>;
 fn go(to: impl AsRef<str>) -> Response { Redirect::to(to.as_ref()).into_response() }
 fn one<'a>(form: &'a Fields, name: &str) -> &'a str { form.iter().find(|f| f.0 == name).map_or("", |f| f.1.as_str()) }
 fn chosen(form: &Fields) -> Vec<u64> { form.iter().filter(|f| f.0 == "doc").filter_map(|f| f.1.parse().ok()).collect() }
-
-/// Markdown without pictures, links and HTML, since a source could have smuggled them in.
-fn shown(text: &str) -> Markup {
-    let events = Parser::new_ext(text, Options::ENABLE_TABLES).filter_map(|event| match event {
-        Event::Html(text) | Event::InlineHtml(text) => Some(Event::Text(text)),
-        Event::Start(Tag::Link { .. } | Tag::Image { .. }) | Event::End(TagEnd::Link | TagEnd::Image) => None,
-        other => Some(other),
-    });
-    let mut out = String::new();
-    push_html(&mut out, events);
-    PreEscaped(out)
-}
 
 async fn list_page(State(app): State<App>, Visitor(user): Visitor) -> PageResult {
     let all: Vec<(Book, usize, cards::Standing)> = app.db.read(|r| r.list::<Book>(BOOKS)?.into_iter().filter(|b| b.is_seen_by(&user)).map(|b| Ok((app.apps.study.shelf.docs(r, b.id)?.len(), cards::standing(&app, r, user.id, b.id)?, b))).map(|x: Result<_>| x.map(|(d, s, b)| (b, d, s))).collect())?;
@@ -275,7 +263,7 @@ async fn note_page(State(app): State<App>, Visitor(user): Visitor, Path((id, not
     Ok(frame(&app, &user, &book, "/notes", n.is_writing, html! {
         article class="card written" { h2 { (n.title) }
             @if n.is_writing { p class="muted" { "The AI reads the documents and writes. This takes a minute or two." } } @else if !n.problem.is_empty() { p class="error" { (n.problem) } }
-            (shown(&n.text)) (sources(&n.sources)) }
+            (shown(&n.text, &[])) (sources(&n.sources)) }
         div class="row" { @if !n.text.is_empty() { a class="btn" href={ (here) "/file" } { "Download" } }
             @if book.is_changed_by(&user) && !n.is_writing {
                 @if !n.text.is_empty() { a class="btn" href={ (here) "/edit" } { "Edit" } }

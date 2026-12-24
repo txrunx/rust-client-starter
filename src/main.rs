@@ -1,3 +1,4 @@
+mod addresses;
 mod ai;
 mod alerts;
 mod apps;
@@ -25,6 +26,7 @@ mod picture;
 mod public_web;
 mod robots;
 mod qr;
+mod rich;
 #[cfg(test)]
 mod tests;
 mod shelf;

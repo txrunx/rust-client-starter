@@ -21,6 +21,7 @@ pub mod topics;
 pub mod study;
 pub mod convert;
 pub mod slides;
+pub mod team;
 pub mod bots;
 pub mod signing;
 pub mod staff;
@@ -59,6 +60,7 @@ pub struct Running {
     pub study: study::Engine,
     pub convert: convert::Engine,
     pub slides: slides::Engine,
+    pub team: team::Engine,
     pub bots: bots::Engine,
 }
 
@@ -85,6 +87,7 @@ impl Running {
             study: study::Engine::new(config)?,
             convert: convert::Engine::new(config),
             slides: slides::Engine::new(config),
+            team: team::Engine::new(config)?,
             bots: bots::Engine::new(config)?,
         })
     }
@@ -115,6 +118,7 @@ pub fn create_tables(w: &Writer) -> Result<()> {
     study::create_tables(w)?;
     convert::create_tables(w)?;
     slides::create_tables(w)?;
+    team::create_tables(w)?;
     bots::create_tables(w)?;
     Ok(())
 }
@@ -192,6 +196,9 @@ pub fn routes(config: &Config) -> Router<App> {
     }
     if config.apps.slides {
         router = router.merge(slides::routes());
+    }
+    if config.apps.team {
+        router = router.merge(team::routes());
     }
     if config.apps.bots {
         router = router.merge(bots::routes());
@@ -287,6 +294,9 @@ pub fn menu(config: &Config) -> Vec<(&'static str, &'static str, Role)> {
     if config.apps.slides {
         menu.extend(slides::MENU);
     }
+    if config.apps.team {
+        menu.push(team::MENU);
+    }
     if config.apps.bots {
         menu.push(bots::MENU);
     }
@@ -314,6 +324,9 @@ pub fn start_jobs(app: &App) {
     }
     if app.config.apps.slides {
         if let Err(e) = slides::after_restart(app) { eprintln!("presentations: {}", e.message); }
+    }
+    if app.config.apps.team {
+        tokio::spawn(team::run_routines(app.clone()));
     }
     if app.config.apps.study {
         tokio::spawn(study::run_reader(app.clone()));
@@ -387,6 +400,7 @@ pub fn tidy(app: &App) -> Result<()> {
     browse::forget_old(app)?;
     gateway::forget_old(app)?;
     convert::forget_old(app)?;
+    team::forget_old(app)?;
     Ok(())
 }
 
@@ -432,6 +446,9 @@ pub fn events(config: &Config) -> Vec<(&'static str, &'static str)> {
     }
     if config.apps.browse {
         events.extend([("helper_asks", "the browser helper needs an answer"), ("helper_finished", "the browser helper finishes a task")]);
+    }
+    if config.apps.team {
+        events.extend([("team_asks", "someone of the AI team needs an answer"), ("routine_done", "a routine of the AI team is done")]);
     }
     if config.apps.fleet {
         events.push(("vehicle", "a vehicle arrives, leaves or drives too fast"));

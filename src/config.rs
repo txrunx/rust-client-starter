@@ -51,6 +51,8 @@ pub struct Config {
     #[serde(default)]
     pub slides: Slides,
     #[serde(default)]
+    pub team: Team,
+    #[serde(default)]
     pub bots: Bots,
     #[serde(default)]
     pub ai: Ai,
@@ -173,6 +175,7 @@ pub struct Apps {
     pub study: bool,
     pub convert: bool,
     pub slides: bool,
+    pub team: bool,
     pub bots: bool,
     pub invoices: bool,
     pub crm: bool,
@@ -190,6 +193,7 @@ impl Apps {
     pub fn use_alerts(&self) -> bool {
         let users = [
             self.uptime,
+            self.team,
             self.changes,
             self.chats,
             self.signing,
@@ -236,6 +240,7 @@ impl Default for Apps {
             study: true,
             convert: true,
             slides: true,
+            team: true,
             bots: true,
             invoices: true,
             crm: true,
@@ -475,6 +480,31 @@ impl Default for Slides {
 impl Slides {
     fn check(&self) -> Result<(), String> {
         if self.most_per_month > 0.0 { Ok(()) } else { Err("slides.most_per_month must be more than 0".into()) }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Team {
+    /// Lets helpers read pages inside your network.
+    pub allow_private_addresses: bool,
+    /// Chats are deleted after this many days without a new message. 0 keeps them.
+    pub keep_days: u64,
+    /// What the AI may cost for one answer, in US dollars.
+    pub most_per_answer: f64,
+    /// And for all helpers together.
+    pub most_per_month: f64,
+}
+
+impl Default for Team {
+    fn default() -> Self {
+        Self { allow_private_addresses: false, keep_days: 0, most_per_answer: 2.0, most_per_month: 50.0 }
+    }
+}
+
+impl Team {
+    fn check(&self) -> Result<(), String> {
+        if self.keep_days <= 3650 && self.most_per_answer > 0.0 && self.most_per_month > 0.0 { Ok(()) } else { Err("team.keep_days must be 3650 at most, and the highest costs more than 0".into()) }
     }
 }
 
@@ -763,6 +793,7 @@ impl Config {
         config.study.check()?;
         config.convert.check()?;
         config.slides.check()?;
+        config.team.check()?;
         config.bots.check()?;
         config.ai.check()?;
         config.browse.check()?;
