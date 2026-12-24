@@ -26,6 +26,7 @@ Each one works in this dashboard, and also has its own repository with only that
 | Browser helper | An AI that does tasks on websites and asks before anything important | [Guide](src/apps/browse/README.md) | [rust-browser-helper](https://github.com/txrunx/rust-browser-helper) |
 | Being found | Checks a website for Google and AI assistants, with what to do and a report for clients | [Guide](src/apps/seo/README.md) | [rust-seo-audit](https://github.com/txrunx/rust-seo-audit) |
 | Assistants | Answer questions from your own documents, with sources, on your website or for the team | [Guide](src/apps/bots/README.md) | [rust-company-assistant](https://github.com/txrunx/rust-company-assistant) |
+| Notebooks | Ask your own documents, let the AI write notes from them, and practise with cards | [Guide](src/apps/study/README.md) | [rust-study-notebook](https://github.com/txrunx/rust-study-notebook) |
 | Topics | What people say and ask about a topic, a weekly summary, and a door for AI assistants to search and read | [Guide](src/apps/topics/README.md) | [rust-topic-watch](https://github.com/txrunx/rust-topic-watch) |
 | Services | One key for many paid services, with limits, costs and a door for AI assistants | [Guide](src/apps/gateway/README.md) | [rust-api-gateway](https://github.com/txrunx/rust-api-gateway) |
 | Websites as text | Websites as clean text and tables, for chatbots, moving content or lists of products | [Guide](src/apps/webtext/README.md) | [rust-website-reader](https://github.com/txrunx/rust-website-reader) |

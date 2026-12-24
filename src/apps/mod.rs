@@ -18,6 +18,7 @@ pub mod news;
 pub mod posts;
 pub mod seo;
 pub mod topics;
+pub mod study;
 pub mod bots;
 pub mod signing;
 pub mod staff;
@@ -53,6 +54,7 @@ pub struct Running {
     pub gateway: gateway::Engine,
     pub seo: seo::Engine,
     pub topics: topics::Engine,
+    pub study: study::Engine,
     pub bots: bots::Engine,
 }
 
@@ -76,6 +78,7 @@ impl Running {
             gateway: gateway::Engine::new(config)?,
             seo: seo::Engine::new(config)?,
             topics: topics::Engine::new(config)?,
+            study: study::Engine::new(config)?,
             bots: bots::Engine::new(config)?,
         })
     }
@@ -103,6 +106,7 @@ pub fn create_tables(w: &Writer) -> Result<()> {
     gateway::create_tables(w)?;
     seo::create_tables(w)?;
     topics::create_tables(w)?;
+    study::create_tables(w)?;
     bots::create_tables(w)?;
     Ok(())
 }
@@ -171,6 +175,9 @@ pub fn routes(config: &Config) -> Router<App> {
     }
     if config.apps.topics {
         router = router.merge(topics::routes());
+    }
+    if config.apps.study {
+        router = router.merge(study::routes());
     }
     if config.apps.bots {
         router = router.merge(bots::routes());
@@ -257,6 +264,9 @@ pub fn menu(config: &Config) -> Vec<(&'static str, &'static str, Role)> {
     if config.apps.topics {
         menu.push(topics::MENU);
     }
+    if config.apps.study {
+        menu.push(study::MENU);
+    }
     if config.apps.bots {
         menu.push(bots::MENU);
     }
@@ -278,6 +288,9 @@ pub fn menu(config: &Config) -> Vec<(&'static str, &'static str, Role)> {
 pub fn start_jobs(app: &App) {
     if app.config.apps.bots {
         tokio::spawn(bots::run_learner(app.clone()));
+    }
+    if app.config.apps.study {
+        tokio::spawn(study::run_reader(app.clone()));
     }
     if app.config.apps.topics {
         tokio::spawn(topics::run_looks(app.clone()));

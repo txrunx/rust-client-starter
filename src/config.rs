@@ -45,6 +45,8 @@ pub struct Config {
     #[serde(default)]
     pub topics: Topics,
     #[serde(default)]
+    pub study: Study,
+    #[serde(default)]
     pub bots: Bots,
     #[serde(default)]
     pub ai: Ai,
@@ -164,6 +166,7 @@ pub struct Apps {
     pub gateway: bool,
     pub seo: bool,
     pub topics: bool,
+    pub study: bool,
     pub bots: bool,
     pub invoices: bool,
     pub crm: bool,
@@ -224,6 +227,7 @@ impl Default for Apps {
             gateway: true,
             seo: true,
             topics: true,
+            study: true,
             bots: true,
             invoices: true,
             crm: true,
@@ -400,6 +404,29 @@ impl Default for Bots {
 impl Bots {
     fn check(&self) -> Result<(), String> {
         if (1..=3650).contains(&self.keep_days) { Ok(()) } else { Err("bots.keep_days must be between 1 and 3650".into()) }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Study {
+    /// Lets websites inside the server's own network be read.
+    pub allow_private_addresses: bool,
+    /// Questions, notes and sets of cards that one person can ask for in a day.
+    pub most_per_day: u32,
+    /// What the AI may cost for all notebooks together, in US dollars.
+    pub most_per_month: f64,
+}
+
+impl Default for Study {
+    fn default() -> Self {
+        Self { allow_private_addresses: false, most_per_day: 100, most_per_month: 50.0 }
+    }
+}
+
+impl Study {
+    fn check(&self) -> Result<(), String> {
+        if self.most_per_day > 0 && self.most_per_month > 0.0 { Ok(()) } else { Err("study.most_per_day and study.most_per_month must be more than 0".into()) }
     }
 }
 
@@ -685,6 +712,7 @@ impl Config {
         config.gateway.check()?;
         config.seo.check()?;
         config.topics.check()?;
+        config.study.check()?;
         config.bots.check()?;
         config.ai.check()?;
         config.browse.check()?;

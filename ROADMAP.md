@@ -36,12 +36,12 @@ Each of these also has its own repository, linked in the [README](README.md).
 | OpenSEO, Elmo | 25 checks of a whole website, search words from Google, answers of AI assistants, report by link, repeats, alerts |
 | Agent Reach | Posts and questions from eight open places, weekly summary with links, page for clients, tools for AI assistants |
 | Dify † | Answers from files and websites with sources, open questions, tools, website chat, limits, one address for programs |
+| Open Notebook, DeepTutor | Notebooks with sources, answers and lessons, notes from documents, practice cards that come back in time, progress |
 
 ## AI apps
 
 | Inspired by | First version |
 |---|---|
-| Open Notebook, DeepTutor | Ask questions about your own sources |
 | Docling | Documents to clean text |
 | Presenton | Slides from a prompt |
 | OpenMausBot | Assistant bot |

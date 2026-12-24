@@ -3,6 +3,7 @@ mod alerts;
 mod apps;
 mod auth;
 mod clients;
+mod cited;
 mod clock;
 mod config;
 mod date;
@@ -23,6 +24,8 @@ mod public_web;
 mod qr;
 #[cfg(test)]
 mod tests;
+mod shelf;
+mod shelf_pages;
 mod ui;
 mod web;
 mod website;
