@@ -20,6 +20,7 @@ pub mod seo;
 pub mod topics;
 pub mod study;
 pub mod convert;
+pub mod slides;
 pub mod bots;
 pub mod signing;
 pub mod staff;
@@ -57,6 +58,7 @@ pub struct Running {
     pub topics: topics::Engine,
     pub study: study::Engine,
     pub convert: convert::Engine,
+    pub slides: slides::Engine,
     pub bots: bots::Engine,
 }
 
@@ -82,6 +84,7 @@ impl Running {
             topics: topics::Engine::new(config)?,
             study: study::Engine::new(config)?,
             convert: convert::Engine::new(config),
+            slides: slides::Engine::new(config),
             bots: bots::Engine::new(config)?,
         })
     }
@@ -111,6 +114,7 @@ pub fn create_tables(w: &Writer) -> Result<()> {
     topics::create_tables(w)?;
     study::create_tables(w)?;
     convert::create_tables(w)?;
+    slides::create_tables(w)?;
     bots::create_tables(w)?;
     Ok(())
 }
@@ -185,6 +189,9 @@ pub fn routes(config: &Config) -> Router<App> {
     }
     if config.apps.convert {
         router = router.merge(convert::routes());
+    }
+    if config.apps.slides {
+        router = router.merge(slides::routes());
     }
     if config.apps.bots {
         router = router.merge(bots::routes());
@@ -277,6 +284,9 @@ pub fn menu(config: &Config) -> Vec<(&'static str, &'static str, Role)> {
     if config.apps.convert {
         menu.extend(convert::MENU);
     }
+    if config.apps.slides {
+        menu.extend(slides::MENU);
+    }
     if config.apps.bots {
         menu.push(bots::MENU);
     }
@@ -301,6 +311,9 @@ pub fn start_jobs(app: &App) {
     }
     if app.config.apps.convert {
         tokio::spawn(convert::run_reader(app.clone()));
+    }
+    if app.config.apps.slides {
+        if let Err(e) = slides::after_restart(app) { eprintln!("presentations: {}", e.message); }
     }
     if app.config.apps.study {
         tokio::spawn(study::run_reader(app.clone()));

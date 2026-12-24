@@ -38,12 +38,12 @@ Each of these also has its own repository, linked in the [README](README.md).
 | Dify † | Answers from files and websites with sources, open questions, tools, website chat, limits, one address for programs |
 | Open Notebook, DeepTutor | Notebooks with sources, answers and lessons, notes from documents, practice cards that come back in time, progress |
 | Docling | Text, tables and lists from PDF, scans and Office files, one list from a whole folder, one address for programs |
+| Presenton | Slides from a text or a document in the company's design, as PowerPoint and PDF |
 
 ## AI apps
 
 | Inspired by | First version |
 |---|---|
-| Presenton | Slides from a prompt |
 | OpenMausBot | Assistant bot |
 | Pipecat | Live voice conversations |
 | WhisperX, Voice Studio † | Transcripts and speech |

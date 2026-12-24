@@ -16,7 +16,7 @@ struct Product {
     intro: &'static str,
 }
 
-const PRODUCTS: [Product; 26] = [
+const PRODUCTS: [Product; 27] = [
     Product { apps: &["uptime"], title: "Rust Uptime Monitor", intro: "Know when a website or server goes down, before the customers do. One small Rust program with a web dashboard, sign-in, alerts and a public status page." },
     Product { apps: &["changes"], title: "Rust Page Tracker", intro: "Get told when a web page changes: prices, stock, job lists, rules or tenders. One small Rust program with a web dashboard, sign-in and alerts." },
     Product { apps: &["invoices"], title: "Rust Invoicing", intro: "Clients, invoices, PDFs and payments in one small Rust program with a web dashboard and sign-in." },
@@ -38,6 +38,7 @@ const PRODUCTS: [Product; 26] = [
     Product { apps: &["browse"], title: "Rust Browser Helper", intro: "An AI helper that does tasks on websites in a real browser, and asks you before it sends, buys or deletes anything. One small Rust program with a web dashboard and sign-in." },
     Product { apps: &["gateway"], title: "Rust API Gateway", intro: "One key for many paid services: your programs and AI assistants share them with limits, costs and a list of every call. One small Rust program with a web dashboard and sign-in." },
     Product { apps: &["seo"], title: "Rust SEO Audit", intro: "Check how well a website can be found: 25 checks with what to do, search words from Google, and what AI assistants say about the business. One small Rust program with a web dashboard and sign-in." },
+    Product { apps: &["slides"], title: "Rust Slide Maker", intro: "Turn a few words, a text or a document into slides in the design of the company, as PowerPoint and PDF. One small Rust program with a web dashboard and sign-in." },
     Product { apps: &["convert"], title: "Rust Document Reader", intro: "Turn PDFs, scans and Office files into clean text and tables, and a folder of them into one list. One small Rust program with a web dashboard and sign-in." },
     Product { apps: &["study"], title: "Rust Study Notebook", intro: "Ask your own documents, let the AI write notes from them, and practise with cards. One small Rust program with a web dashboard and sign-in." },
     Product { apps: &["bots"], title: "Rust Company Assistant", intro: "A chat that answers questions from your own documents and shows its sources, for your website or your team. One small Rust program with a web dashboard and sign-in." },
@@ -45,30 +46,30 @@ const PRODUCTS: [Product; 26] = [
     Product { apps: &["crm", "invoices"], title: "Rust CRM", intro: "Contacts, deals, follow-ups and invoices in one small Rust program with a web dashboard and sign-in." },
 ];
 
-const APPS: [&str; 26] = ["bots", "study", "convert", "gateway", "browse", "uptime", "changes", "links", "news", "surveys", "chats", "signing", "inbox", "staff", "stock", "archive", "posts", "charts", "fleet", "mytime", "flows", "seo", "topics", "webtext", "crm", "invoices"];
+const APPS: [&str; 27] = ["bots", "study", "convert", "slides", "gateway", "browse", "uptime", "changes", "links", "news", "surveys", "chats", "signing", "inbox", "staff", "stock", "archive", "posts", "charts", "fleet", "mytime", "flows", "seo", "topics", "webtext", "crm", "invoices"];
 
 /// Parts that several apps share: the name, who uses it, and its files.
 const SHARED: [(&str, &[&str], &[&str]); 24] = [
     ("shelf", &["bots", "study"], &["shelf", "shelf_pages"]),
     ("cited", &["bots", "study"], &["cited"]),
-    ("document", &["bots", "study"], &["document"]),
-    ("packed", &["bots", "study", "convert"], &["packed"]),
+    ("document", &["slides", "bots", "study"], &["document"]),
+    ("packed", &["slides", "bots", "study", "convert"], &["packed"]),
     ("eyes", &["convert", "archive"], &["eyes"]),
     ("passages", &["bots", "study"], &["passages"]),
-    ("words", &["convert", "bots", "study", "archive"], &["words"]),
-    ("markdown", &["convert", "bots", "study", "topics", "webtext"], &["markdown"]),
+    ("words", &["slides", "convert", "bots", "study", "archive"], &["words"]),
+    ("markdown", &["slides", "convert", "bots", "study", "topics", "webtext"], &["markdown"]),
     ("feed", &["topics", "flows"], &["feed"]),
-    ("ai", &["convert", "bots", "study", "browse", "seo", "topics"], &["ai"]),
-    ("picture", &["convert", "archive", "posts"], &["picture"]),
-    ("paper", &["invoices", "signing"], &["paper"]),
+    ("ai", &["slides", "convert", "bots", "study", "browse", "seo", "topics"], &["ai"]),
+    ("picture", &["slides", "convert", "archive", "posts"], &["picture"]),
+    ("paper", &["slides", "invoices", "signing"], &["paper"]),
     ("alerts", &["bots", "gateway", "seo", "topics", "browse", "flows", "fleet", "uptime", "changes", "chats", "signing", "inbox", "staff", "stock", "posts"], &["alerts"]),
     ("robots", &["bots", "study", "seo", "topics", "webtext"], &["robots"]),
-    ("website", &["convert", "bots", "study", "seo", "topics", "webtext"], &["website"]),
-    ("web", &["convert", "bots", "study", "gateway", "browse", "seo", "topics", "webtext", "flows", "fleet", "uptime", "changes", "chats", "signing", "inbox", "staff", "stock", "archive", "posts", "charts"], &["web"]),
-    ("jobs", &["convert", "bots", "study", "browse", "seo", "topics", "webtext", "uptime", "changes", "charts"], &["jobs"]),
+    ("website", &["slides", "convert", "bots", "study", "seo", "topics", "webtext"], &["website"]),
+    ("web", &["slides", "convert", "bots", "study", "gateway", "browse", "seo", "topics", "webtext", "flows", "fleet", "uptime", "changes", "chats", "signing", "inbox", "staff", "stock", "archive", "posts", "charts"], &["web"]),
+    ("jobs", &["slides", "convert", "bots", "study", "browse", "seo", "topics", "webtext", "uptime", "changes", "charts"], &["jobs"]),
     ("public_web", &["bots", "study", "gateway", "browse", "seo", "topics", "webtext", "flows", "changes", "charts"], &["public_web"]),
     ("mail", &["flows", "news", "signing", "inbox"], &["mail"]),
-    ("clock", &["convert", "bots", "study", "gateway", "browse", "seo", "topics", "webtext", "flows", "mytime", "fleet", "uptime", "changes", "crm", "news", "surveys", "chats", "signing", "inbox", "staff", "stock", "archive", "posts", "charts"], &["clock"]),
+    ("clock", &["slides", "convert", "bots", "study", "gateway", "browse", "seo", "topics", "webtext", "flows", "mytime", "fleet", "uptime", "changes", "crm", "news", "surveys", "chats", "signing", "inbox", "staff", "stock", "archive", "posts", "charts"], &["clock"]),
     ("clients", &["crm", "invoices"], &["clients"]),
     ("money", &["crm", "invoices", "stock", "charts"], &["money"]),
     ("qr", &["links", "stock"], &["qr"]),
@@ -76,28 +77,28 @@ const SHARED: [(&str, &[&str], &[&str]); 24] = [
 ];
 
 /// Functions in shared files that are only there for some apps.
-const HELPERS: [(&str, &str, &[&str]); 97] = [
+const HELPERS: [(&str, &str, &[&str]); 110] = [
     ("src/cited.rs", "fn addresses_end_before", &["bots"]),
     ("src/cited.rs", "pub fn addresses(", &["bots"]),
-    ("src/markdown.rs", "pub fn title_and_text(", &["convert", "bots", "study", "topics"]),
+    ("src/markdown.rs", "pub fn title_and_text(", &["slides", "convert", "bots", "study", "topics"]),
     ("src/robots.rs", "pub sitemaps: ", &["seo", "webtext"]),
     ("src/robots.rs", "let mut sitemaps", &["seo", "webtext"]),
     ("src/robots.rs", "if key == \"sitemap\"", &["seo", "webtext"]),
     ("src/robots.rs", "rules.sitemaps = ", &["seo", "webtext"]),
     ("src/website.rs", "pub fn base(", &["bots", "study", "seo", "topics", "webtext"]),
     ("src/picture.rs", "pub fn small(", &["archive", "posts"]),
-    ("src/picture.rs", "fn jpg(", &["archive", "posts"]),
+    ("src/picture.rs", "fn jpg(", &["slides", "archive", "posts"]),
     ("src/website.rs", "pub fn addresses(", &["seo", "webtext"]),
     ("src/website.rs", "pub fn plain(", &["bots", "study", "seo", "webtext"]),
     ("src/website.rs", "pub fn host_of(", &["bots", "study", "seo", "webtext"]),
     ("src/website.rs", "pub fn is_file(", &["bots", "study", "seo", "webtext"]),
-    ("src/ai.rs", "pub fn shaped(", &["convert", "study", "topics"]),
+    ("src/ai.rs", "pub fn shaped(", &["slides", "convert", "study", "topics"]),
     ("src/feed.rs", "impl Item {", &["flows"]),
     ("src/website.rs", "pub fn links(", &["bots", "study", "webtext"]),
-    ("src/clock.rs", "pub fn time(", &["convert", "bots", "study", "gateway", "browse", "seo", "topics", "webtext", "flows", "fleet", "uptime", "changes", "crm", "news", "surveys", "chats", "signing", "inbox", "staff", "stock", "archive", "posts", "charts"]),
-    ("src/clock.rs", "fn times_follow_the_client_time_zone", &["convert", "bots", "study", "gateway", "browse", "seo", "topics", "webtext", "flows", "fleet", "uptime", "changes", "crm", "news", "surveys", "chats", "signing", "inbox", "staff", "stock", "archive", "posts", "charts"]),
-    ("src/picture.rs", "pub fn fit(", &["posts"]),
-    ("src/picture.rs", "fn a_noisy_picture", &["posts"]),
+    ("src/clock.rs", "pub fn time(", &["slides", "convert", "bots", "study", "gateway", "browse", "seo", "topics", "webtext", "flows", "fleet", "uptime", "changes", "crm", "news", "surveys", "chats", "signing", "inbox", "staff", "stock", "archive", "posts", "charts"]),
+    ("src/clock.rs", "fn times_follow_the_client_time_zone", &["slides", "convert", "bots", "study", "gateway", "browse", "seo", "topics", "webtext", "flows", "fleet", "uptime", "changes", "crm", "news", "surveys", "chats", "signing", "inbox", "staff", "stock", "archive", "posts", "charts"]),
+    ("src/picture.rs", "pub fn fit(", &["slides", "posts"]),
+    ("src/picture.rs", "fn a_noisy_picture", &["slides", "posts"]),
     ("src/qr.rs", "pub fn png(", &["links"]),
     ("src/qr.rs", "const PNG_SQUARE", &["links"]),
     ("src/qr.rs", "mod tests {", &["links"]),
@@ -124,10 +125,10 @@ const HELPERS: [(&str, &str, &[&str]); 97] = [
     ("src/config.rs", "config.server.check_websites()", &["bots", "chats", "inbox", "charts"]),
     ("client.toml", "websites = ", &["bots", "chats", "inbox", "charts"]),
     ("src/ui.rs", "pub fn framed(", &["bots", "chats", "inbox", "charts"]),
-    ("src/input.rs", "pub fn text(", &["convert", "bots", "study", "gateway", "browse", "seo", "topics", "webtext", "flows", "mytime", "fleet", "crm", "invoices", "links", "news", "surveys", "chats", "signing", "inbox", "staff", "stock", "archive", "posts", "charts"]),
-    ("src/input.rs", "pub fn required(", &["convert", "bots", "study", "gateway", "browse", "seo", "webtext", "flows", "mytime", "fleet", "crm", "invoices", "links", "news", "surveys", "chats", "signing", "inbox", "staff", "stock", "archive", "posts", "charts"]),
+    ("src/input.rs", "pub fn text(", &["slides", "convert", "bots", "study", "gateway", "browse", "seo", "topics", "webtext", "flows", "mytime", "fleet", "crm", "invoices", "links", "news", "surveys", "chats", "signing", "inbox", "staff", "stock", "archive", "posts", "charts"]),
+    ("src/input.rs", "pub fn required(", &["slides", "convert", "bots", "study", "gateway", "browse", "seo", "webtext", "flows", "mytime", "fleet", "crm", "invoices", "links", "news", "surveys", "chats", "signing", "inbox", "staff", "stock", "archive", "posts", "charts"]),
     ("src/web.rs", "pub fn explain(", &["bots", "study", "gateway", "seo", "topics", "webtext", "changes"]),
-    ("src/web.rs", "pub fn decode(", &["convert", "bots", "study", "seo", "topics", "webtext", "changes"]),
+    ("src/web.rs", "pub fn decode(", &["slides", "convert", "bots", "study", "seo", "topics", "webtext", "changes"]),
     ("src/input.rs", "pub fn clock_minutes(", &["flows", "mytime"]),
     ("src/alerts.rs", "crate::apps::heard(", &["flows"]),
     ("src/apps/mod.rs", "pub fn heard(", &["flows"]),
@@ -139,21 +140,34 @@ const HELPERS: [(&str, &str, &[&str]); 97] = [
     ("src/input.rs", "pub fn check_url(", &["bots", "study", "gateway", "browse", "seo", "topics", "webtext", "flows", "fleet", "uptime", "changes", "links", "chats", "signing", "inbox", "staff", "stock", "posts", "charts"]),
     ("src/date.rs", "pub fn minus_days(", &["gateway", "mytime", "fleet", "links", "staff", "posts", "charts"]),
     ("src/apps/mod.rs", "pub fn finish(", &["mytime", "links"]),
-    ("src/ui.rs", "pub fn site(", &["convert", "bots", "gateway", "seo", "topics", "webtext", "flows", "fleet", "links", "surveys", "chats", "signing", "inbox", "stock", "charts"]),
+    ("src/ui.rs", "pub fn site(", &["slides", "convert", "bots", "gateway", "seo", "topics", "webtext", "flows", "fleet", "links", "surveys", "chats", "signing", "inbox", "stock", "charts"]),
     ("src/config.rs", "pub enum Security", &["flows", "news", "signing", "inbox"]),
-    ("src/config.rs", "pub site: String,", &["convert", "bots", "gateway", "browse", "seo", "topics", "webtext", "flows", "fleet", "links", "news", "surveys", "chats", "signing", "inbox", "staff", "stock", "posts", "charts"]),
-    ("src/config.rs", "fn is_site(", &["convert", "bots", "gateway", "browse", "seo", "topics", "webtext", "flows", "fleet", "links", "news", "surveys", "chats", "signing", "inbox", "staff", "stock", "posts", "charts"]),
+    ("src/config.rs", "pub site: String,", &["slides", "convert", "bots", "gateway", "browse", "seo", "topics", "webtext", "flows", "fleet", "links", "news", "surveys", "chats", "signing", "inbox", "staff", "stock", "posts", "charts"]),
+    ("src/config.rs", "fn is_site(", &["slides", "convert", "bots", "gateway", "browse", "seo", "topics", "webtext", "flows", "fleet", "links", "news", "surveys", "chats", "signing", "inbox", "staff", "stock", "posts", "charts"]),
     ("src/ui.rs", "pub fn badge(", &["convert", "bots", "study", "gateway", "browse", "seo", "topics", "webtext", "flows", "mytime", "fleet", "uptime", "changes", "links", "news", "surveys", "chats", "signing", "inbox", "staff", "stock", "archive", "posts", "crm", "invoices"]),
+    ("src/paper.rs", "pub const WIDTH", &["invoices", "signing"]),
+    ("src/paper.rs", "pub const HEIGHT", &["invoices", "signing"]),
+    ("src/paper.rs", "pub const LEFT", &["invoices", "signing"]),
+    ("src/paper.rs", "pub const RIGHT", &["invoices", "signing"]),
+    ("src/paper.rs", "pub const LAST_LINE", &["invoices", "signing"]),
+    ("src/paper.rs", "pub const BLACK", &["invoices", "signing"]),
+    ("src/paper.rs", "pub const GRAY", &["invoices", "signing"]),
+    ("src/paper.rs", "pub struct Canvas", &["invoices", "signing"]),
+    ("src/paper.rs", "impl Canvas {", &["invoices", "signing"]),
+    ("src/paper.rs", "use pdf_writer::", &["invoices", "signing"]),
     ("src/paper.rs", "pub fn right(", &["invoices"]),
     ("src/ui.rs", "pub fn stat(", &["convert", "study", "gateway", "seo", "webtext", "mytime", "fleet", "uptime", "changes", "links", "news", "surveys", "chats", "crm", "invoices", "inbox", "staff", "stock"]),
     ("src/paper.rs", "pub fn script(", &["signing"]),
     ("src/web.rs", "pub async fn read_body(", &["convert", "bots", "study", "gateway", "seo", "topics", "webtext", "flows", "fleet", "uptime", "changes", "archive", "posts", "charts"]),
-    ("src/config.rs", "impl Server {", &["convert", "bots", "gateway", "browse", "seo", "topics", "webtext", "flows", "fleet", "links", "news", "surveys", "chats", "signing", "inbox", "staff", "stock", "posts", "charts"]),
-    ("src/config.rs", "config.server.check()", &["convert", "bots", "gateway", "browse", "seo", "topics", "webtext", "flows", "fleet", "links", "news", "surveys", "chats", "signing", "inbox", "staff", "stock", "posts", "charts"]),
-    ("client.toml", "site = ", &["convert", "bots", "gateway", "browse", "seo", "topics", "webtext", "flows", "fleet", "links", "news", "surveys", "chats", "signing", "inbox", "staff", "stock", "posts", "charts"]),
+    ("src/web.rs", "use reqwest::", &["convert", "bots", "study", "gateway", "browse", "seo", "topics", "webtext", "flows", "fleet", "uptime", "changes", "chats", "signing", "inbox", "staff", "stock", "archive", "posts", "charts"]),
+    ("src/web.rs", "pub fn builder(", &["convert", "bots", "study", "gateway", "browse", "seo", "topics", "webtext", "flows", "fleet", "uptime", "changes", "chats", "signing", "inbox", "staff", "stock", "archive", "posts", "charts"]),
+    ("src/web.rs", "pub fn open_client(", &["convert", "bots", "study", "gateway", "browse", "seo", "topics", "webtext", "flows", "fleet", "uptime", "changes", "chats", "signing", "inbox", "staff", "stock", "archive", "posts", "charts"]),
+    ("src/config.rs", "impl Server {", &["slides", "convert", "bots", "gateway", "browse", "seo", "topics", "webtext", "flows", "fleet", "links", "news", "surveys", "chats", "signing", "inbox", "staff", "stock", "posts", "charts"]),
+    ("src/config.rs", "config.server.check()", &["slides", "convert", "bots", "gateway", "browse", "seo", "topics", "webtext", "flows", "fleet", "links", "news", "surveys", "chats", "signing", "inbox", "staff", "stock", "posts", "charts"]),
+    ("client.toml", "site = ", &["slides", "convert", "bots", "gateway", "browse", "seo", "topics", "webtext", "flows", "fleet", "links", "news", "surveys", "chats", "signing", "inbox", "staff", "stock", "posts", "charts"]),
     ("src/clock.rs", "pub fn duration(", &["browse", "fleet", "uptime", "changes", "inbox"]),
-    ("src/ui.rs", "pub fn checkbox(", &["convert", "bots", "study", "gateway", "seo", "topics", "browse", "webtext", "flows", "fleet", "uptime", "changes", "news", "surveys", "chats", "signing", "inbox", "staff", "stock", "archive", "posts", "charts"]),
-    ("src/ui.rs", "pub fn textarea(", &["bots", "study", "gateway", "browse", "seo", "topics", "webtext", "flows", "mytime", "fleet", "changes", "crm", "invoices", "news", "surveys", "chats", "signing", "inbox", "staff", "stock", "archive"]),
+    ("src/ui.rs", "pub fn checkbox(", &["slides", "convert", "bots", "study", "gateway", "seo", "topics", "browse", "webtext", "flows", "fleet", "uptime", "changes", "news", "surveys", "chats", "signing", "inbox", "staff", "stock", "archive", "posts", "charts"]),
+    ("src/ui.rs", "pub fn textarea(", &["slides", "bots", "study", "gateway", "browse", "seo", "topics", "webtext", "flows", "mytime", "fleet", "changes", "crm", "invoices", "news", "surveys", "chats", "signing", "inbox", "staff", "stock", "archive"]),
     ("src/ui.rs", "pub fn date(mut self)", &["mytime", "crm", "invoices", "links", "staff", "archive", "posts"]),
     ("src/ui.rs", "pub fn number(mut self", &["gateway", "browse", "seo", "webtext", "fleet", "uptime", "invoices", "staff", "stock"]),
     ("src/apps/invoices/mod.rs", "pub use pages::link;", &["crm"]),
@@ -178,13 +192,13 @@ const HELPERS: [(&str, &str, &[&str]); 97] = [
 
 /// Dependencies that only some apps need.
 const DEPENDENCIES: [(&str, &[&str]); 25] = [
-    ("anthropic", &["convert", "bots", "study", "browse", "seo", "topics"]), ("tokio-tungstenite", &["browse"]), ("futures-util", &["browse"]),
-    ("lopdf", &["signing"]), ("calamine", &["convert", "bots", "study", "charts"]), ("csv", &["convert", "seo", "charts"]), ("zip", &["convert", "bots", "study", "seo", "webtext", "charts"]),
-    ("hayro", &["convert", "archive"]), ("image", &["convert", "archive", "posts"]), ("unicode-segmentation", &["posts"]), ("ocrs", &["convert", "archive"]), ("pdf-extract", &["bots", "study", "archive"]), ("rten", &["convert", "archive"]),
-    ("quick-xml", &["convert", "bots", "study", "topics", "flows"]), ("lettre", &["flows", "news", "signing", "inbox"]), ("pulldown-cmark", &["study", "news"]),
-    ("qrcodegen", &["links", "stock"]), ("png", &["links"]), ("rqrr", &["links"]), ("url", &["convert", "bots", "study", "gateway", "browse", "seo", "topics", "webtext", "flows", "fleet", "uptime", "changes", "links", "chats", "signing", "inbox", "staff", "stock", "archive", "posts", "charts"]),
-    ("scraper", &["convert", "bots", "study", "seo", "topics", "webtext", "changes"]), ("ego-tree", &["convert", "bots", "study", "seo", "topics", "webtext", "changes"]), ("similar", &["changes"]),
-    ("encoding_rs", &["convert", "bots", "study", "seo", "topics", "webtext", "changes", "invoices", "signing", "charts"]), ("pdf-writer", &["invoices", "signing"]),
+    ("anthropic", &["slides", "convert", "bots", "study", "browse", "seo", "topics"]), ("tokio-tungstenite", &["browse"]), ("futures-util", &["browse"]),
+    ("lopdf", &["signing"]), ("calamine", &["slides", "convert", "bots", "study", "charts"]), ("csv", &["convert", "seo", "charts"]), ("zip", &["slides", "convert", "bots", "study", "seo", "webtext", "charts"]),
+    ("hayro", &["convert", "archive"]), ("image", &["slides", "convert", "archive", "posts"]), ("unicode-segmentation", &["posts"]), ("ocrs", &["convert", "archive"]), ("pdf-extract", &["slides", "bots", "study", "archive"]), ("rten", &["convert", "archive"]),
+    ("quick-xml", &["slides", "convert", "bots", "study", "topics", "flows"]), ("lettre", &["flows", "news", "signing", "inbox"]), ("pulldown-cmark", &["study", "news"]),
+    ("qrcodegen", &["links", "stock"]), ("png", &["links"]), ("rqrr", &["links"]), ("url", &["slides", "convert", "bots", "study", "gateway", "browse", "seo", "topics", "webtext", "flows", "fleet", "uptime", "changes", "links", "chats", "signing", "inbox", "staff", "stock", "archive", "posts", "charts"]),
+    ("scraper", &["slides", "convert", "bots", "study", "seo", "topics", "webtext", "changes"]), ("ego-tree", &["slides", "convert", "bots", "study", "seo", "topics", "webtext", "changes"]), ("similar", &["changes"]),
+    ("encoding_rs", &["slides", "convert", "bots", "study", "seo", "topics", "webtext", "changes", "invoices", "signing", "charts"]), ("pdf-writer", &["slides", "invoices", "signing"]),
 ];
 
 fn indent(line: &str) -> usize {
@@ -290,7 +304,7 @@ fn main() {
         }
     }
     let modules: Vec<&str> = SHARED.iter().filter(|s| !used(s.1)).flat_map(|s| s.2.iter().copied()).collect();
-    let has_jobs = used(&["convert", "bots", "study", "gateway", "browse", "seo", "topics", "webtext", "flows", "mytime", "fleet", "uptime", "changes", "links", "news", "signing", "inbox", "archive", "posts", "charts"]);
+    let has_jobs = used(&["slides", "convert", "bots", "study", "gateway", "browse", "seo", "topics", "webtext", "flows", "mytime", "fleet", "uptime", "changes", "links", "news", "signing", "inbox", "archive", "posts", "charts"]);
     let has_tables = has_jobs || used(&["surveys", "chats", "staff", "stock"]);
     let calls_out = used(&["convert", "bots", "study", "gateway", "browse", "seo", "topics", "webtext", "flows", "fleet", "uptime", "changes", "chats", "signing", "inbox", "staff", "stock", "archive", "posts", "charts"]);
     let own_guides = product.apps.iter().map(|a| std::fs::read_to_string(format!("src/apps/{a}/README.md")).unwrap()).collect::<String>();
@@ -336,10 +350,10 @@ fn main() {
                 if !used(&["bots", "chats", "inbox", "charts"]) {
                     text = text.replace(", websites: vec![] }", " }");
                 }
-                if !used(&["convert", "bots", "gateway", "browse", "seo", "topics", "webtext", "flows", "fleet", "links", "news", "surveys", "chats", "signing", "inbox", "staff", "stock", "posts", "charts"]) {
+                if !used(&["slides", "convert", "bots", "gateway", "browse", "seo", "topics", "webtext", "flows", "fleet", "links", "news", "surveys", "chats", "signing", "inbox", "staff", "stock", "posts", "charts"]) {
                     text = text.replace(", site: String::new() }", " }");
                 }
-                if !used(&["convert", "bots", "study", "gateway", "browse", "seo", "topics", "webtext", "flows", "fleet", "changes", "news", "signing", "inbox"]) {
+                if !used(&["slides", "convert", "bots", "study", "gateway", "browse", "seo", "topics", "webtext", "flows", "fleet", "changes", "news", "signing", "inbox"]) {
                     text = text.replace("pub fn new(config: &Config)", "pub fn new(_: &Config)");
                 }
                 if product.apps == ["flows"] && file == "src/apps/mod.rs" {
@@ -408,7 +422,7 @@ fn main() {
                 if !used(&["fleet"]) {
                     text = text.replace("\"io-util\", ", "");
                 }
-                if !used(&["convert", "bots", "study", "seo", "signing", "archive", "posts", "charts"]) {
+                if !used(&["slides", "convert", "bots", "study", "seo", "signing", "archive", "posts", "charts"]) {
                     text = text.replace("\"json\", \"multipart\"", "\"json\"");
                     text = text.replace("axum = { version = \"0.8\", features = [\"multipart\"] }", "axum = \"0.8\"");
                 }

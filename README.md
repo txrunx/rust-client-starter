@@ -31,6 +31,7 @@ Each one works in this dashboard, and also has its own repository with only that
 | Services | One key for many paid services, with limits, costs and a door for AI assistants | [Guide](src/apps/gateway/README.md) | [rust-api-gateway](https://github.com/txrunx/rust-api-gateway) |
 | Websites as text | Websites as clean text and tables, for chatbots, moving content or lists of products | [Guide](src/apps/webtext/README.md) | [rust-website-reader](https://github.com/txrunx/rust-website-reader) |
 | Documents | Turn PDFs, scans and Office files into clean text and tables, and a folder of them into one list | [Guide](src/apps/convert/README.md) | [rust-document-reader](https://github.com/txrunx/rust-document-reader) |
+| Presentations | Turn a text or a document into slides in the company's design, as PowerPoint and PDF | [Guide](src/apps/slides/README.md) | [rust-slide-maker](https://github.com/txrunx/rust-slide-maker) |
 | Archive | Search PDFs, photos and scans by the words in them | [Guide](src/apps/archive/README.md) | [rust-document-archive](https://github.com/txrunx/rust-document-archive) |
 | Charts | Charts and shared boards from Excel files and Google Sheets | [Guide](src/apps/charts/README.md) | [rust-sheet-charts](https://github.com/txrunx/rust-sheet-charts) |
 | Social posts | Plan posts in a calendar and publish them on several networks | [Guide](src/apps/posts/README.md) | [rust-social-planner](https://github.com/txrunx/rust-social-planner) |
