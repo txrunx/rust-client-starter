@@ -40,6 +40,7 @@ team = true                    # AI helpers with their own job, notes, files and
 video = true                    # clips from long videos, and videos made of scenes
 cad = true                     # parts for 3D printing and cutting
 cams = true                    # network cameras: recordings, and who came by
+pictures = true                # the same look for many photos, and pictures by AI
 speech = true                  # recordings as text with speakers, subtitles, voice-overs
 phone = true                   # answers phone calls, notes requests, connects to a person
 study = true                   # notebooks: questions, notes and practice cards from your own sources
@@ -163,6 +164,12 @@ keep_visits = 14               # days
 keep_recordings = 3            # days, for cameras that record all the time
 most_gigabytes = 20            # for all cameras together; the oldest films go first
 is_quick = false               # looks faster, and misses more
+
+[pictures]
+keep_days = 0                  # sets are deleted after so many days, 0 keeps them
+most_photos = 100              # in one set
+most_megabytes = 500           # all photos of a set together
+server = ""                    # a computer with a graphics card that paints, like "http://192.168.1.20:7860"
 
 [cad]
 bed = [220.0, 220.0, 250.0]    # room in the 3D printer: width, depth and height in mm

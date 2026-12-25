@@ -63,6 +63,8 @@ pub struct Config {
     #[serde(default)]
     pub cams: Cams,
     #[serde(default)]
+    pub pictures: Pictures,
+    #[serde(default)]
     pub bots: Bots,
     #[serde(default)]
     pub ai: Ai,
@@ -191,6 +193,7 @@ pub struct Apps {
     pub video: bool,
     pub cad: bool,
     pub cams: bool,
+    pub pictures: bool,
     pub bots: bool,
     pub invoices: bool,
     pub crm: bool,
@@ -214,6 +217,7 @@ impl Apps {
             self.video,
             self.cad,
             self.cams,
+            self.pictures,
             self.changes,
             self.chats,
             self.signing,
@@ -266,6 +270,7 @@ impl Default for Apps {
             video: true,
             cad: true,
             cams: true,
+            pictures: true,
             bots: true,
             invoices: true,
             crm: true,
@@ -603,6 +608,32 @@ impl Default for Video {
 impl Video {
     fn check(&self) -> Result<(), String> {
         if self.keep_days <= 3650 && (1..=600).contains(&self.most_minutes) && (1..=4000).contains(&self.most_megabytes) && (1..=30).contains(&self.most_film_minutes) && self.most_per_month > 0.0 { Ok(()) } else { Err("video.keep_days must be 3650 at most, video.most_minutes 1 to 600, video.most_megabytes 1 to 4000, video.most_film_minutes 1 to 30, and video.most_per_month more than 0".into()) }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Pictures {
+    /// Sets are deleted after this many days. 0 keeps them.
+    pub keep_days: u64,
+    /// How many photos a set can have.
+    pub most_photos: usize,
+    /// All photos of a set together.
+    pub most_megabytes: usize,
+    /// Another computer that paints, like "http://192.168.1.20:7860". Empty paints on this one.
+    pub server: String,
+}
+
+impl Default for Pictures {
+    fn default() -> Self {
+        Self { keep_days: 0, most_photos: 100, most_megabytes: 500, server: String::new() }
+    }
+}
+
+impl Pictures {
+    fn check(&self) -> Result<(), String> {
+        if !self.server.is_empty() && !self.server.starts_with("http://") && !self.server.starts_with("https://") { return Err("pictures.server must begin with http:// or https://".into()) }
+        if self.keep_days <= 3650 && (1..=1000).contains(&self.most_photos) && (1..=4000).contains(&self.most_megabytes) { Ok(()) } else { Err("pictures.keep_days must be 3650 at most, pictures.most_photos 1 to 1000, and pictures.most_megabytes 1 to 4000".into()) }
     }
 }
 
@@ -970,6 +1001,7 @@ impl Config {
         config.video.check()?;
         config.cad.check()?;
         config.cams.check()?;
+        config.pictures.check()?;
         config.bots.check()?;
         config.ai.check()?;
         config.browse.check()?;

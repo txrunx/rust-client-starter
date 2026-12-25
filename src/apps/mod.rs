@@ -18,6 +18,7 @@ pub mod links;
 pub mod mytime;
 pub mod news;
 pub mod phone;
+pub mod pictures;
 pub mod posts;
 pub mod seo;
 pub mod topics;
@@ -71,6 +72,7 @@ pub struct Running {
     pub video: video::Engine,
     pub cad: cad::Engine,
     pub cams: cams::Engine,
+    pub pictures: pictures::Engine,
     pub bots: bots::Engine,
 }
 
@@ -103,6 +105,7 @@ impl Running {
             video: video::Engine::new(config),
             cad: cad::Engine::new(config),
             cams: cams::Engine::default(),
+            pictures: pictures::Engine::default(),
             bots: bots::Engine::new(config)?,
         })
     }
@@ -139,6 +142,7 @@ pub fn create_tables(w: &Writer) -> Result<()> {
     video::create_tables(w)?;
     cad::create_tables(w)?;
     cams::create_tables(w)?;
+    pictures::create_tables(w)?;
     bots::create_tables(w)?;
     Ok(())
 }
@@ -225,6 +229,9 @@ pub fn routes(config: &Config) -> Router<App> {
     }
     if config.apps.cams {
         router = router.merge(cams::routes());
+    }
+    if config.apps.pictures {
+        router = router.merge(pictures::routes(&config.pictures));
     }
     if config.apps.cad {
         router = router.merge(cad::routes());
@@ -338,6 +345,9 @@ pub fn menu(config: &Config) -> Vec<(&'static str, &'static str, Role)> {
     if config.apps.cams {
         menu.extend(cams::MENU);
     }
+    if config.apps.pictures {
+        menu.extend(pictures::MENU);
+    }
     if config.apps.cad {
         menu.extend(cad::MENU);
     }
@@ -381,6 +391,9 @@ pub fn start_jobs(app: &App) {
     if app.config.apps.cams {
         if let Err(e) = cams::after_restart(app) { eprintln!("cameras: {}", e.message); }
         tokio::spawn(cams::run_cameras(app.clone()));
+    }
+    if app.config.apps.pictures {
+        tokio::spawn(pictures::run(app.clone()));
     }
     if app.config.apps.cad {
         if let Err(e) = cad::after_restart(app) { eprintln!("parts: {}", e.message); }
@@ -479,6 +492,7 @@ pub fn tidy(app: &App) -> Result<()> {
     speech::forget_old(app)?;
     video::forget_old(app)?;
     cams::forget_old(app)?;
+    pictures::forget_old(app)?;
     Ok(())
 }
 
@@ -533,6 +547,9 @@ pub fn events(config: &Config) -> Vec<(&'static str, &'static str)> {
     }
     if config.apps.speech {
         events.push(("recording_written", "a recording is written down"));
+    }
+    if config.apps.pictures {
+        events.push(("pictures_ready", "a set of pictures is ready"));
     }
     if config.apps.video {
         events.push(("video_ready", "a video is ready"));

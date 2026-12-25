@@ -45,12 +45,9 @@ Each of these also has its own repository, linked in the [README](README.md).
 | OpenShorts, OpenMontage †, HyperFrames | Clips with subtitles from long videos, videos from scenes with photos, music and a computer voice, all on the own computer |
 | Text-to-CAD | Parts for 3D printing and cutting from a description or a draft, checks, prices, drawings, page for customers |
 | Frigate | Network cameras: live picture, recordings, visits by people, vehicles and animals, areas, messages |
+| ComfyUI † | The same steps for many photos: cut out, backgrounds, light, words, logo, larger, and pictures painted by AI on the own computer |
 
-## AI apps
-
-| Inspired by | First version |
-|---|---|
-| ComfyUI † | Image generation flows |
+## About AI models
 
 The app around each AI model can be all Rust. The models themselves are data files, and the fastest programs that run them are often C++ underneath.
 

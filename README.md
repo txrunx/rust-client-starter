@@ -41,6 +41,7 @@ Each one works in this dashboard, and also has its own repository with only that
 | Recordings and voice-overs | Writes down recordings with times and speakers, makes subtitles, reads texts aloud | [Guide](src/apps/speech/README.md) | [rust-speech-studio](https://github.com/txrunx/rust-speech-studio) |
 | Videos and clips | Cuts clips with subtitles out of long videos, and makes videos from texts, photos and a voice | [Guide](src/apps/video/README.md) | [rust-video-studio](https://github.com/txrunx/rust-video-studio) |
 | Cameras | Records network cameras, recognises people, vehicles and animals, and tells the team | [Guide](src/apps/cams/README.md) | [rust-camera-watch](https://github.com/txrunx/rust-camera-watch) |
+| Pictures | Gives many product photos the same look, and paints places and pictures with AI | [Guide](src/apps/pictures/README.md) | [rust-picture-studio](https://github.com/txrunx/rust-picture-studio) |
 | 3D parts | Designs parts for 3D printing and cutting, checks them, and lets customers choose a size and ask for it | [Guide](src/apps/cad/README.md) | [rust-part-maker](https://github.com/txrunx/rust-part-maker) |
 | Phone assistant | Answers calls, notes requests and connects callers to a person | [Guide](src/apps/phone/README.md) | [rust-phone-assistant](https://github.com/txrunx/rust-phone-assistant) |
 

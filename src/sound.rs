@@ -125,6 +125,8 @@ fn read(path: &Path, name: &str, want: usize, sides: usize, from: Option<f64>, m
 }
 
 /// A WAV file with one channel.
+// Only the recordings app writes sound files. The others need them in tests.
+#[allow(dead_code)]
 pub fn wav(sound: &[i16], rate: u32) -> Vec<u8> {
     let size = sound.len() as u32 * 2;
     let mut out = Vec::with_capacity(44 + size as usize);
