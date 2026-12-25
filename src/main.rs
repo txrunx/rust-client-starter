@@ -17,6 +17,7 @@ mod eyes;
 mod feed;
 mod input;
 mod jobs;
+mod letters;
 mod mail;
 mod markdown;
 mod media;

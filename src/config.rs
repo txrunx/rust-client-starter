@@ -59,6 +59,8 @@ pub struct Config {
     #[serde(default)]
     pub video: Video,
     #[serde(default)]
+    pub cad: Cad,
+    #[serde(default)]
     pub bots: Bots,
     #[serde(default)]
     pub ai: Ai,
@@ -185,6 +187,7 @@ pub struct Apps {
     pub phone: bool,
     pub speech: bool,
     pub video: bool,
+    pub cad: bool,
     pub bots: bool,
     pub invoices: bool,
     pub crm: bool,
@@ -206,6 +209,7 @@ impl Apps {
             self.phone,
             self.speech,
             self.video,
+            self.cad,
             self.changes,
             self.chats,
             self.signing,
@@ -256,6 +260,7 @@ impl Default for Apps {
             phone: true,
             speech: true,
             video: true,
+            cad: true,
             bots: true,
             invoices: true,
             crm: true,
@@ -596,6 +601,52 @@ impl Video {
     }
 }
 
+/// What the 3D printer can do, and what parts cost.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Cad {
+    /// Room in the printer: width, depth and height in millimetres.
+    pub bed: [f64; 3],
+    /// Thinner walls get a warning, in millimetres.
+    pub thinnest_wall: f64,
+    /// Cubic millimetres that the printer makes in a second.
+    pub speed: f64,
+    pub currency: String,
+    /// For preparing each piece.
+    pub start_price: f64,
+    pub hour_price: f64,
+    /// What the AI may cost, in US dollars.
+    pub most_per_month: f64,
+    pub materials: Vec<Material>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Material {
+    pub name: String,
+    /// Grams in a cubic centimetre.
+    pub density: f64,
+    /// For a kilogram.
+    pub price: f64,
+}
+
+impl Default for Cad {
+    fn default() -> Self {
+        let materials = [("PLA", 1.24, 20.0), ("PETG", 1.27, 22.0), ("ABS", 1.04, 22.0), ("TPU (soft)", 1.21, 35.0)].map(|(name, density, price)| Material { name: name.into(), density, price });
+        Self { bed: [220.0, 220.0, 250.0], thinnest_wall: 1.2, speed: 8.0, currency: "EUR".into(), start_price: 5.0, hour_price: 3.0, most_per_month: 50.0, materials: materials.into() }
+    }
+}
+
+impl Cad {
+    fn check(&self) -> Result<(), String> {
+        let is_price = |v: f64| (0.0..=1e6).contains(&v);
+        if !self.bed.iter().all(|v| (10.0..=5000.0).contains(v)) || !(0.1..=20.0).contains(&self.thinnest_wall) || !(0.1..=1000.0).contains(&self.speed) || self.most_per_month <= 0.0 { return Err("cad.bed must be 10 to 5000 mm, cad.thinnest_wall 0.1 to 20, cad.speed 0.1 to 1000, and cad.most_per_month more than 0".into()) }
+        if !is_price(self.start_price) || !is_price(self.hour_price) || crate::money::decimals(&self.currency).is_none() { return Err("cad.currency must be a currency like EUR, and prices can't be less than 0".into()) }
+        if self.materials.is_empty() || !self.materials.iter().all(|m| !m.name.is_empty() && (0.01..=30.0).contains(&m.density) && is_price(m.price)) { return Err("cad.materials needs at least one material with a name, a density of 0.01 to 30 and a price".into()) }
+        Ok(())
+    }
+}
+
 /// The AI. Its key comes from the environment variable ANTHROPIC_API_KEY, or AI_KEY for another server.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -885,6 +936,7 @@ impl Config {
         config.phone.check()?;
         config.speech.check()?;
         config.video.check()?;
+        config.cad.check()?;
         config.bots.check()?;
         config.ai.check()?;
         config.browse.check()?;

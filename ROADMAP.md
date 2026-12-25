@@ -43,12 +43,12 @@ Each of these also has its own repository, linked in the [README](README.md).
 | Pipecat | Answers phone calls by voice through Twilio, notes requests, connects to a person, practice in writing |
 | WhisperX, Voice Studio † | Recordings as text with speakers and times, subtitles, translation to English, English voice-overs, all on the own computer |
 | OpenShorts, OpenMontage †, HyperFrames | Clips with subtitles from long videos, videos from scenes with photos, music and a computer voice, all on the own computer |
+| Text-to-CAD | Parts for 3D printing and cutting from a description or a draft, checks, prices, drawings, page for customers |
 
 ## AI apps
 
 | Inspired by | First version |
 |---|---|
-| Text-to-CAD | 3D models from a description |
 | Frigate | Camera recording and object detection |
 | ComfyUI † | Image generation flows |
 

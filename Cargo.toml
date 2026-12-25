@@ -3,7 +3,7 @@ name = "client-starter"
 version = "0.1.0"
 edition = "2021"
 publish = false
-description = "Ready-made client dashboard in Rust: CRM, invoicing, newsletters, surveys, chat forms, document signing, shared inbox, staff records, stock, paper archive, documents as text and tables, presentations, social posts, charts from spreadsheets, transcripts and voice-overs, videos and clips, vehicles on a map, computer time, automations, browser helper, one key for many services, website checks for search engines, website reader, assistants that answer from documents, notebooks with practice cards, a team of AI helpers, a phone assistant, topic watch with a door for AI assistants, short links, uptime and page tracking"
+description = "Ready-made client dashboard in Rust: CRM, invoicing, newsletters, surveys, chat forms, document signing, shared inbox, staff records, stock, paper archive, documents as text and tables, presentations, social posts, charts from spreadsheets, transcripts and voice-overs, videos and clips, parts for 3D printing, vehicles on a map, computer time, automations, browser helper, one key for many services, website checks for search engines, website reader, assistants that answer from documents, notebooks with practice cards, a team of AI helpers, a phone assistant, topic watch with a door for AI assistants, short links, uptime and page tracking"
 
 [dependencies]
 ab_glyph = "0.2.33"
@@ -22,6 +22,7 @@ hmac = "0.13"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
 lettre = { version = "0.11.26", default-features = false, features = ["builder", "smtp-transport", "pool", "tokio1", "tokio1-native-tls"] }
 lopdf = { version = "0.48", default-features = false }
+manifold-rust = "0.19.10"
 maud = { version = "0.27", features = ["axum"] }
 misaki-rs = { version = "0.12", default-features = false, features = ["gb"] }
 ocrs = "0.14"

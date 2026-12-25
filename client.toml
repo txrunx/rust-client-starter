@@ -38,6 +38,7 @@ convert = true                 # documents as clean text, tables and lists
 slides = true                  # presentations from a text
 team = true                    # AI helpers with their own job, notes, files and routines
 video = true                    # clips from long videos, and videos made of scenes
+cad = true                      # parts for 3D printing and cutting
 speech = true                  # recordings as text with speakers, subtitles, voice-overs
 phone = true                   # answers phone calls, notes requests, connects to a person
 study = true                   # notebooks: questions, notes and practice cards from your own sources
@@ -154,6 +155,21 @@ most_minutes = 180             # the longest video that clips can be cut from
 most_megabytes = 2000          # the largest file
 most_film_minutes = 10         # the longest video that is made
 most_per_month = 50.0          # US dollars that the AI may cost for writing scenes and choosing parts
+
+[cad]
+bed = [220.0, 220.0, 250.0]    # room in the 3D printer: width, depth and height in mm
+thinnest_wall = 1.2            # thinner walls get a warning, in mm
+speed = 8.0                    # cubic millimetres that the printer makes in a second
+currency = "EUR"
+start_price = 5.0              # for preparing each piece
+hour_price = 3.0               # for each hour of printing
+most_per_month = 50.0          # US dollars that the AI may cost for building parts
+materials = [                  # density in grams for a cubic centimetre, price for a kilogram
+  { name = "PLA", density = 1.24, price = 20.0 },
+  { name = "PETG", density = 1.27, price = 22.0 },
+  { name = "ABS", density = 1.04, price = 22.0 },
+  { name = "TPU (soft)", density = 1.21, price = 35.0 },
+]
 
 [team]
 allow_private_addresses = false # true lets helpers read pages inside your network

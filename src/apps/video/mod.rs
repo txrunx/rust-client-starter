@@ -242,7 +242,7 @@ fn check_voice(voice: &str) -> Result<()> { if VOICES.iter().any(|v| v.0 == voic
 fn checked(app: &App, user: &User, s: Scene) -> Result<Scene> {
     let s = Scene { title: text(&s.title, "Title", 200)?, text: text(&s.text, "Text", 1200)?, say: text(&s.say, "What is said", 3000)?, across: s.across.min(100), ..s };
     if !s.seconds.is_finite() || !(0.0..=60.0).contains(&s.seconds) { return Err(AppError::invalid("A scene can take 60 seconds at most")) }
-    let strange = draw::unknown(&format!("{}{}", s.title, s.text));
+    let strange = crate::letters::unknown(&format!("{}{}", s.title, s.text));
     if !strange.is_empty() { return Err(AppError::invalid(format!("These letters can't be drawn: {strange}"))) }
     if s.kind != Kind::Video { return Ok(Scene { source: 0, start: 0.0, end: 0.0, ..s }) }
     let long = see_long(app, user, s.source)?;

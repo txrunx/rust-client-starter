@@ -435,7 +435,7 @@ fn save_design(app: &App, new: &Design, logo: Option<&Sent>, without_logo: bool)
     let color = new.color.trim().to_lowercase();
     if color.len() != 7 || !color.starts_with('#') || !color[1..].chars().all(|c| c.is_ascii_hexdigit()) { return Err(AppError::invalid("Write the colour like #2563eb")) }
     let foot = text(&new.foot, "Line at the end", 80)?;
-    let strange = draw::unknown(&foot);
+    let strange = crate::letters::unknown(&foot);
     if !strange.is_empty() { return Err(AppError::invalid(format!("These letters can't be drawn: {strange}"))) }
     let bytes = logo.map(photo_of).transpose()?;
     app.db.write(|w| {

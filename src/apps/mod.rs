@@ -3,6 +3,7 @@
 
 pub mod archive;
 pub mod browse;
+pub mod cad;
 pub mod changes;
 pub mod charts;
 pub mod chats;
@@ -67,6 +68,7 @@ pub struct Running {
     pub phone: phone::Engine,
     pub speech: speech::Engine,
     pub video: video::Engine,
+    pub cad: cad::Engine,
     pub bots: bots::Engine,
 }
 
@@ -97,6 +99,7 @@ impl Running {
             phone: phone::Engine::new(config),
             speech: speech::Engine::default(),
             video: video::Engine::new(config),
+            cad: cad::Engine::new(config),
             bots: bots::Engine::new(config)?,
         })
     }
@@ -131,6 +134,7 @@ pub fn create_tables(w: &Writer) -> Result<()> {
     phone::create_tables(w)?;
     speech::create_tables(w)?;
     video::create_tables(w)?;
+    cad::create_tables(w)?;
     bots::create_tables(w)?;
     Ok(())
 }
@@ -214,6 +218,9 @@ pub fn routes(config: &Config) -> Router<App> {
     }
     if config.apps.speech {
         router = router.merge(speech::routes(&config.speech));
+    }
+    if config.apps.cad {
+        router = router.merge(cad::routes());
     }
     if config.apps.video {
         router = router.merge(video::routes(&config.video));
@@ -321,6 +328,9 @@ pub fn menu(config: &Config) -> Vec<(&'static str, &'static str, Role)> {
     if config.apps.speech {
         menu.extend(speech::MENU);
     }
+    if config.apps.cad {
+        menu.extend(cad::MENU);
+    }
     if config.apps.video {
         menu.extend(video::MENU);
     }
@@ -357,6 +367,9 @@ pub fn start_jobs(app: &App) {
     }
     if app.config.apps.speech {
         tokio::spawn(speech::run_work(app.clone()));
+    }
+    if app.config.apps.cad {
+        if let Err(e) = cad::after_restart(app) { eprintln!("parts: {}", e.message); }
     }
     if app.config.apps.video {
         if let Err(e) = video::after_restart(app) { eprintln!("videos: {}", e.message); }
