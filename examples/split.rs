@@ -160,7 +160,7 @@ const HELPERS: [(&str, &str, &[&str]); 117] = [
     ("src/input.rs", "pub fn check_url(", &["cad", "video", "speech", "phone", "team", "bots", "study", "gateway", "browse", "seo", "topics", "webtext", "flows", "fleet", "uptime", "changes", "links", "chats", "signing", "inbox", "staff", "stock", "posts", "charts"]),
     ("src/date.rs", "pub fn minus_days(", &["gateway", "mytime", "fleet", "links", "staff", "posts", "charts"]),
     ("src/apps/mod.rs", "pub fn finish(", &["mytime", "links"]),
-    ("src/ui.rs", "pub fn site(", &["slides", "convert", "bots", "gateway", "seo", "topics", "webtext", "flows", "fleet", "links", "surveys", "chats", "signing", "inbox", "stock", "charts"]),
+    ("src/ui.rs", "pub fn site(", &["cad", "slides", "convert", "bots", "gateway", "seo", "topics", "webtext", "flows", "fleet", "links", "surveys", "chats", "signing", "inbox", "stock", "charts"]),
     ("src/config.rs", "pub enum Security", &["team", "flows", "news", "signing", "inbox"]),
     ("src/config.rs", "pub site: String,", &["cad", "video", "speech", "phone", "team", "slides", "convert", "bots", "gateway", "browse", "seo", "topics", "webtext", "flows", "fleet", "links", "news", "surveys", "chats", "signing", "inbox", "staff", "stock", "posts", "charts"]),
     ("src/config.rs", "fn is_site(", &["cad", "video", "speech", "phone", "team", "slides", "convert", "bots", "gateway", "browse", "seo", "topics", "webtext", "flows", "fleet", "links", "news", "surveys", "chats", "signing", "inbox", "staff", "stock", "posts", "charts"]),
@@ -175,6 +175,7 @@ const HELPERS: [(&str, &str, &[&str]); 117] = [
     ("src/paper.rs", "pub struct Canvas", &["invoices", "signing"]),
     ("src/paper.rs", "impl Canvas {", &["invoices", "signing"]),
     ("src/paper.rs", "use pdf_writer::", &["cad", "invoices", "signing"]),
+    ("src/paper.rs", "pub fn rgb(", &["slides", "invoices", "signing"]),
     ("src/paper.rs", "pub fn right(", &["invoices"]),
     ("src/ui.rs", "pub fn stat(", &["video", "speech", "phone", "convert", "study", "gateway", "seo", "webtext", "mytime", "fleet", "uptime", "changes", "links", "news", "surveys", "chats", "crm", "invoices", "inbox", "staff", "stock"]),
     ("src/paper.rs", "pub fn script(", &["signing"]),
@@ -189,7 +190,7 @@ const HELPERS: [(&str, &str, &[&str]); 117] = [
     ("src/ui.rs", "pub fn checkbox(", &["cad", "video", "speech", "phone", "team", "slides", "convert", "bots", "study", "gateway", "seo", "topics", "browse", "webtext", "flows", "fleet", "uptime", "changes", "news", "surveys", "chats", "signing", "inbox", "staff", "stock", "archive", "posts", "charts"]),
     ("src/ui.rs", "pub fn textarea(", &["cad", "phone", "team", "slides", "bots", "study", "gateway", "browse", "seo", "topics", "webtext", "flows", "mytime", "fleet", "changes", "crm", "invoices", "news", "surveys", "chats", "signing", "inbox", "staff", "stock", "archive"]),
     ("src/ui.rs", "pub fn date(mut self)", &["mytime", "crm", "invoices", "links", "staff", "archive", "posts"]),
-    ("src/ui.rs", "pub fn number(mut self", &["phone", "gateway", "browse", "seo", "webtext", "fleet", "uptime", "invoices", "staff", "stock"]),
+    ("src/ui.rs", "pub fn number(mut self", &["cad", "phone", "gateway", "browse", "seo", "webtext", "fleet", "uptime", "invoices", "staff", "stock"]),
     ("src/apps/invoices/mod.rs", "pub use pages::link;", &["crm"]),
     ("src/apps/invoices/mod.rs", "pub fn status_for_write(", &["crm"]),
     ("src/apps/invoices/mod.rs", "pub fn default_currency(", &["crm"]),
@@ -376,7 +377,7 @@ fn main() {
                 if !used(&["cad", "video", "speech", "phone", "team", "slides", "convert", "bots", "gateway", "browse", "seo", "topics", "webtext", "flows", "fleet", "links", "news", "surveys", "chats", "signing", "inbox", "staff", "stock", "posts", "charts"]) {
                     text = text.replace(", site: String::new() }", " }");
                 }
-                if !used(&["video", "speech", "phone", "team", "slides", "convert", "bots", "study", "gateway", "browse", "seo", "topics", "webtext", "flows", "fleet", "changes", "news", "signing", "inbox"]) {
+                if !used(&["cad", "video", "speech", "phone", "team", "slides", "convert", "bots", "study", "gateway", "browse", "seo", "topics", "webtext", "flows", "fleet", "changes", "news", "signing", "inbox"]) {
                     text = text.replace("pub fn new(config: &Config)", "pub fn new(_: &Config)");
                 }
                 if product.apps == ["flows"] && file == "src/apps/mod.rs" {
