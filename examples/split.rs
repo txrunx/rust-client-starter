@@ -90,7 +90,7 @@ const SHARED: [(&str, &[&str], &[&str]); 32] = [
 ];
 
 /// Functions in shared files that are only there for some apps.
-const HELPERS: [(&str, &str, &[&str]); 117] = [
+const HELPERS: [(&str, &str, &[&str]); 118] = [
     ("src/ai.rs", "pub async fn ask(", &["cad", "video", "team", "slides", "convert", "bots", "study", "browse", "seo", "topics"]),
     ("src/export.rs", "pub fn quoted(", &["speech", "phone", "convert", "study", "gateway", "browse", "seo", "topics", "webtext", "flows", "mytime", "fleet", "crm", "invoices", "links", "news", "surveys", "chats", "staff", "stock", "archive", "charts"]),
     ("src/export.rs", "pub enum Cell<", &["speech", "phone", "convert", "study", "gateway", "browse", "seo", "topics", "webtext", "flows", "mytime", "fleet", "crm", "invoices", "links", "news", "surveys", "chats", "staff", "stock", "archive", "charts"]),
