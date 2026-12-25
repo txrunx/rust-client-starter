@@ -11,7 +11,7 @@ use crate::auth::{Role, User};
 use crate::config;
 use crate::db::{require, Reader, Writer};
 use crate::ears::{spread, Heard, Line, Wish, Word};
-use crate::media::{self, Sent};
+use crate::uploads::{self, Sent};
 use crate::error::{AppError, Result};
 use crate::input::required;
 use crate::speech_kit::{Skill, Speech};
@@ -174,7 +174,7 @@ fn update(app: &App, id: u64, f: impl FnOnce(&mut Item)) -> Result<Option<Item>>
 struct Order { files: Vec<Sent>, language: String, to_english: bool, speakers: usize, shared: bool }
 
 async fn take(app: &App, form: Multipart) -> Result<Order> {
-    let parcel = media::receive(&folder(app), app.config.speech.most_megabytes, form).await?;
+    let parcel = uploads::receive(&folder(app), app.config.speech.most_megabytes, form).await?;
     let mut order = Order { files: parcel.files, ..Order::default() };
     for (name, value) in parcel.fields {
         match name.as_str() {
@@ -197,7 +197,7 @@ fn add_recordings(app: &App, user: &User, order: &Order) -> Result<Vec<Item>> {
     for sent in &order.files {
         let name: String = sent.name.chars().filter(|c| !c.is_control()).take(150).collect();
         let what = Recording { file: name.clone(), language: order.language.clone(), to_english: order.to_english, speakers: order.speakers, ..Recording::default() };
-        out.push(keep(app, Item::new(user, crate::export::stem(&name).to_owned(), order.shared, What::Recording(what)), |to| std::fs::rename(&sent.path, to))?);
+        out.push(keep(app, Item::new(user, crate::export::stem(&name).to_owned(), order.shared, What::Recording(what)), |to| crate::fetched::rename(&sent.path, &to))?);
     }
     Ok(out)
 }
@@ -459,7 +459,7 @@ async fn work_next(app: &App) -> Result<bool> {
 }
 
 pub async fn run_work(app: App) {
-    media::forget_unfinished(&folder(&app));
+    uploads::forget_unfinished(&folder(&app));
     loop {
         loop {
             match work_next(&app).await {

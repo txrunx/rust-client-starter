@@ -3,7 +3,8 @@
 use super::clips::{clock, seconds};
 use super::*;
 use crate::clock::time;
-use crate::media::{download, kind_of, receive, send_file, with_player, Parcel};
+use crate::media::{download, send_file, with_player};
+use crate::uploads::{kind_of, receive, Parcel};
 use crate::ui::{badge, checkbox, confirm, error_text, field, heading, select, stat, Page, PageResult, Visitor};
 use axum::extract::Query;
 use axum::http::{header, HeaderMap, StatusCode};
@@ -460,7 +461,7 @@ async fn speech_form(State(app): State<App>, Visitor(user): Visitor, Form(f): Fi
     let skill = Skill::named(typed(&f, "what"))?;
     if app.apps.video.speech.may_get(skill) {
         let app = app.clone();
-        tokio::spawn(async move { app.apps.video.speech.get(&app, skill, skill.parts()).await; app.apps.video.longs.wake.notify_one(); });
+        tokio::spawn(async move { app.apps.video.speech.get(&app, skill).await; app.apps.video.longs.wake.notify_one(); });
     }
     Ok(go(MENU[2].0))
 }

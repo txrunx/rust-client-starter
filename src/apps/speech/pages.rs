@@ -5,7 +5,8 @@ use super::*;
 use crate::clock::time;
 use crate::export::{csv_file, file, Cell};
 use crate::input::search_box;
-use crate::media::{kind_of, send_file, with_player};
+use crate::media::{self, send_file, with_player};
+use crate::uploads::kind_of;
 use crate::ui::{badge, checkbox, confirm, error_text, field, heading, select, stat, Page, PageResult, Visitor};
 use axum::extract::Query;
 use axum::http::HeaderMap;
@@ -380,7 +381,7 @@ async fn setup_form(State(app): State<App>, Visitor(user): Visitor, Form(form): 
     if app.apps.speech.speech.may_get(skill) {
         let app = app.clone();
         tokio::spawn(async move {
-            app.apps.speech.speech.get(&app, skill, skill.parts()).await;
+            app.apps.speech.speech.get(&app, skill).await;
             app.apps.speech.wake.notify_one();
         });
     }

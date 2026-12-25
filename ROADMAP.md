@@ -44,12 +44,12 @@ Each of these also has its own repository, linked in the [README](README.md).
 | WhisperX, Voice Studio † | Recordings as text with speakers and times, subtitles, translation to English, English voice-overs, all on the own computer |
 | OpenShorts, OpenMontage †, HyperFrames | Clips with subtitles from long videos, videos from scenes with photos, music and a computer voice, all on the own computer |
 | Text-to-CAD | Parts for 3D printing and cutting from a description or a draft, checks, prices, drawings, page for customers |
+| Frigate | Network cameras: live picture, recordings, visits by people, vehicles and animals, areas, messages |
 
 ## AI apps
 
 | Inspired by | First version |
 |---|---|
-| Frigate | Camera recording and object detection |
 | ComfyUI † | Image generation flows |
 
 The app around each AI model can be all Rust. The models themselves are data files, and the fastest programs that run them are often C++ underneath.

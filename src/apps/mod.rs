@@ -4,6 +4,7 @@
 pub mod archive;
 pub mod browse;
 pub mod cad;
+pub mod cams;
 pub mod changes;
 pub mod charts;
 pub mod chats;
@@ -69,6 +70,7 @@ pub struct Running {
     pub speech: speech::Engine,
     pub video: video::Engine,
     pub cad: cad::Engine,
+    pub cams: cams::Engine,
     pub bots: bots::Engine,
 }
 
@@ -100,6 +102,7 @@ impl Running {
             speech: speech::Engine::default(),
             video: video::Engine::new(config),
             cad: cad::Engine::new(config),
+            cams: cams::Engine::default(),
             bots: bots::Engine::new(config)?,
         })
     }
@@ -135,6 +138,7 @@ pub fn create_tables(w: &Writer) -> Result<()> {
     speech::create_tables(w)?;
     video::create_tables(w)?;
     cad::create_tables(w)?;
+    cams::create_tables(w)?;
     bots::create_tables(w)?;
     Ok(())
 }
@@ -218,6 +222,9 @@ pub fn routes(config: &Config) -> Router<App> {
     }
     if config.apps.speech {
         router = router.merge(speech::routes(&config.speech));
+    }
+    if config.apps.cams {
+        router = router.merge(cams::routes());
     }
     if config.apps.cad {
         router = router.merge(cad::routes());
@@ -328,6 +335,9 @@ pub fn menu(config: &Config) -> Vec<(&'static str, &'static str, Role)> {
     if config.apps.speech {
         menu.extend(speech::MENU);
     }
+    if config.apps.cams {
+        menu.extend(cams::MENU);
+    }
     if config.apps.cad {
         menu.extend(cad::MENU);
     }
@@ -367,6 +377,10 @@ pub fn start_jobs(app: &App) {
     }
     if app.config.apps.speech {
         tokio::spawn(speech::run_work(app.clone()));
+    }
+    if app.config.apps.cams {
+        if let Err(e) = cams::after_restart(app) { eprintln!("cameras: {}", e.message); }
+        tokio::spawn(cams::run_cameras(app.clone()));
     }
     if app.config.apps.cad {
         if let Err(e) = cad::after_restart(app) { eprintln!("parts: {}", e.message); }
@@ -439,7 +453,13 @@ pub fn start_jobs(app: &App) {
 pub fn finish(app: &App) -> Result<()> {
     links::save_now(app)?;
     mytime::save_now(app)?;
+    cams::save_now(app);
     Ok(())
+}
+
+/// Ends what would otherwise go on for as long as somebody looks at it.
+pub fn stop(app: &App) {
+    cams::stop(app);
 }
 
 /// Runs every hour.
@@ -458,6 +478,7 @@ pub fn tidy(app: &App) -> Result<()> {
     phone::forget_old(app)?;
     speech::forget_old(app)?;
     video::forget_old(app)?;
+    cams::forget_old(app)?;
     Ok(())
 }
 
@@ -466,6 +487,9 @@ pub fn events(config: &Config) -> Vec<(&'static str, &'static str)> {
     let mut events = Vec::new();
     if config.apps.uptime {
         events.extend([("down", "a website goes down"), ("up", "a website is back")]);
+    }
+    if config.apps.cams {
+        events.extend([("sighting", "a camera sees somebody"), ("camera", "a camera has no picture, or is back")]);
     }
     if config.apps.changes {
         events.push(("changed", "a tracked page changes"));

@@ -61,6 +61,8 @@ pub struct Config {
     #[serde(default)]
     pub cad: Cad,
     #[serde(default)]
+    pub cams: Cams,
+    #[serde(default)]
     pub bots: Bots,
     #[serde(default)]
     pub ai: Ai,
@@ -188,6 +190,7 @@ pub struct Apps {
     pub speech: bool,
     pub video: bool,
     pub cad: bool,
+    pub cams: bool,
     pub bots: bool,
     pub invoices: bool,
     pub crm: bool,
@@ -210,6 +213,7 @@ impl Apps {
             self.speech,
             self.video,
             self.cad,
+            self.cams,
             self.changes,
             self.chats,
             self.signing,
@@ -261,6 +265,7 @@ impl Default for Apps {
             speech: true,
             video: true,
             cad: true,
+            cams: true,
             bots: true,
             invoices: true,
             crm: true,
@@ -647,6 +652,33 @@ impl Cad {
     }
 }
 
+/// What cameras keep.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Cams {
+    /// Where films and pictures go. Empty: next to the data file.
+    pub folder: PathBuf,
+    /// Films and pictures of visits are deleted after this many days, unless somebody keeps them.
+    pub keep_visits: u32,
+    /// Everything else, for cameras that record all the time.
+    pub keep_recordings: u32,
+    /// For all cameras together. The oldest films go first.
+    pub most_gigabytes: u32,
+    /// Looks faster, and misses more. For computers with many cameras.
+    pub is_quick: bool,
+}
+
+impl Default for Cams {
+    fn default() -> Self { Self { folder: PathBuf::new(), keep_visits: 14, keep_recordings: 3, most_gigabytes: 20, is_quick: false } }
+}
+
+impl Cams {
+    fn check(&self) -> Result<(), String> {
+        let is_days = |d: u32| (1..=3650).contains(&d);
+        if is_days(self.keep_visits) && is_days(self.keep_recordings) && (1..=100_000).contains(&self.most_gigabytes) { Ok(()) } else { Err("cams.keep_visits and cams.keep_recordings must be 1 to 3650 days, and cams.most_gigabytes 1 to 100000".into()) }
+    }
+}
+
 /// The AI. Its key comes from the environment variable ANTHROPIC_API_KEY, or AI_KEY for another server.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -937,6 +969,7 @@ impl Config {
         config.speech.check()?;
         config.video.check()?;
         config.cad.check()?;
+        config.cams.check()?;
         config.bots.check()?;
         config.ai.check()?;
         config.browse.check()?;

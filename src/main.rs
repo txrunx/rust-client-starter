@@ -15,6 +15,7 @@ mod error;
 mod export;
 mod eyes;
 mod feed;
+mod fetched;
 mod input;
 mod jobs;
 mod letters;
@@ -37,6 +38,7 @@ mod shelf_pages;
 mod sound;
 mod speech_kit;
 mod ui;
+mod uploads;
 mod voice;
 mod web;
 mod website;
@@ -182,9 +184,11 @@ async fn run() -> Result<(), String> {
     let listener = tokio::net::TcpListener::bind(&address).await.map_err(|e| format!("cannot use {address}: {e}"))?;
     start_jobs(&app);
     println!("{} is running at http://{address}", app.config.client.name);
+    let running = app.clone();
     axum::serve(listener, router(app.clone()))
-        .with_graceful_shutdown(async {
+        .with_graceful_shutdown(async move {
             let _ = tokio::signal::ctrl_c().await;
+            apps::stop(&running);
         })
         .await
         .map_err(|e| e.to_string())?;
