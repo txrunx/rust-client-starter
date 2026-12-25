@@ -4,8 +4,9 @@ use std::path::Path;
 use symphonia::core::codecs::audio::AudioDecoderOptions;
 use symphonia::core::codecs::registry::CodecRegistry;
 use symphonia::core::errors::Error;
-use symphonia::core::formats::{probe::Hint, TrackType};
+use symphonia::core::formats::{probe::Hint, FormatReader, SeekMode, SeekTo, TrackType};
 use symphonia::core::io::MediaSourceStream;
+use symphonia::core::units::Time;
 
 /// What the listener wants: this many values a second, one channel.
 pub const RATE: usize = 16_000;
@@ -60,31 +61,67 @@ fn codecs() -> CodecRegistry {
 
 /// The sound of an audio or video file.
 pub fn open(path: &Path, name: &str, most_minutes: u64) -> Result<Vec<i16>, String> {
-    let strange = || "There is no sound in this file that can be read. Save it as MP3, M4A or WAV and add it again".to_owned();
-    let file = std::fs::File::open(path).map_err(|e| e.to_string())?;
+    let most = (most_minutes * 60) as usize * RATE;
+    let all = read(path, name, RATE, 1, None, most + 1)?;
+    if all.len() > most { return Err(format!("This recording is longer than {most_minutes} minutes. Cut it into parts")) }
+    if all.len() < RATE / 10 { Err(strange()) } else { Ok(all) }
+}
+
+/// A part of the sound for the left and the right in turn, from this second on. It is shorter when the file ends before.
+pub fn part(path: &Path, name: &str, rate: usize, from: f64, seconds: f64) -> Result<Vec<i16>, String> {
+    read(path, name, rate, 2, Some(from), (seconds * rate as f64) as usize * 2)
+}
+
+fn strange() -> String { "There is no sound in this file that can be read. Save it as MP3, M4A or WAV and add it again".into() }
+
+/// At most this many values with one or two channels.
+fn read(path: &Path, name: &str, want: usize, sides: usize, from: Option<f64>, most: usize) -> Result<Vec<i16>, String> {
     let mut hint = Hint::new();
     if let Some((_, end)) = name.rsplit_once('.') { hint.with_extension(&end.to_lowercase()); }
-    let mut format = symphonia::default::get_probe().probe(&hint, MediaSourceStream::new(Box::new(file), Default::default()), Default::default(), Default::default()).map_err(|_| strange())?;
+    let probe = || -> Result<Box<dyn FormatReader>, String> {
+        let file = std::fs::File::open(path).map_err(|e| e.to_string())?;
+        symphonia::default::get_probe().probe(&hint, MediaSourceStream::new(Box::new(file), Default::default()), Default::default(), Default::default()).map_err(|_| strange())
+    };
+    let mut format = probe()?;
     let track = format.default_track(TrackType::Audio).ok_or_else(strange)?;
-    let id = track.id;
+    let (id, base) = (track.id, track.time_base);
     let mut decoder = track.codec_params.as_ref().and_then(|p| p.audio()).and_then(|p| codecs().make_audio_decoder(p, &AudioDecoderOptions::default()).ok()).ok_or_else(strange)?;
-    let (mut all, mut one, mut out, mut slower): (Vec<f32>, Vec<f32>, Vec<i16>, Option<(usize, Slower)>) = Default::default();
+    // A second earlier, since some sounds need what came before. Files that can't be opened in the middle are read from the start.
+    if let Some(time) = from.filter(|f| *f > 2.0).and_then(|f| Time::try_from_secs_f64(f - 1.0)) {
+        if format.seek(SeekMode::Accurate, SeekTo::Time { time, track_id: Some(id) }).is_err() { format = probe()?; }
+    }
+    let (mut all, mut one, mut begun): (Vec<f32>, Vec<f32>, Option<f64>) = Default::default();
+    let mut outs: Vec<Vec<i16>> = vec![Vec::new(); sides];
+    let mut slower: Option<(usize, Vec<Slower>)> = None;
+    // Values that come before the part that is wanted.
+    let mut early = 0;
     // The end of a file is often cut off, so an error there only ends the reading.
     while let Ok(Some(packet)) = format.next_packet() {
         if packet.track_id != id { continue }
+        if begun.is_none() {
+            let at = base.and_then(|b| b.calc_time(packet.pts)).map_or(0.0, |t| t.as_secs_f64());
+            begun = Some(at);
+            early = from.map_or(0, |f| ((f - at).max(0.0) * want as f64) as usize);
+        }
         let sound = match decoder.decode(&packet) { Ok(sound) => sound, Err(Error::DecodeError(_) | Error::IoError(_)) => continue, Err(_) => break };
         let (rate, channels) = (sound.spec().rate() as usize, sound.spec().channels().count().max(1));
         if rate == 0 { continue }
         all.resize(sound.samples_interleaved(), 0.0);
         sound.copy_to_slice_interleaved(&mut all);
-        one.clear();
-        one.extend(all.chunks_exact(channels).map(|c| c.iter().sum::<f32>() / channels as f32));
-        if slower.as_ref().is_none_or(|s| s.0 != rate) { slower = Some((rate, Slower::new(rate, RATE))); }
-        if let Some((_, s)) = &mut slower { s.push(&one, &mut out); }
-        if out.len() as u64 > most_minutes * 60 * RATE as u64 { return Err(format!("This recording is longer than {most_minutes} minutes. Cut it into parts")) }
+        if slower.as_ref().is_none_or(|s| s.0 != rate) { slower = Some((rate, (0..sides).map(|_| Slower::new(rate, want)).collect())); }
+        let Some((_, each)) = &mut slower else { continue };
+        for (side, (s, out)) in each.iter_mut().zip(&mut outs).enumerate() {
+            one.clear();
+            if sides == 1 || channels > 2 { one.extend(all.chunks_exact(channels).map(|c| c.iter().sum::<f32>() / channels as f32)); } else { one.extend(all.chunks_exact(channels).map(|c| c[side.min(channels - 1)])); }
+            s.push(&one, out);
+        }
+        if outs[0].len() >= early + most / sides { break }
     }
-    if let Some((_, s)) = &mut slower { s.finish(&mut out); }
-    if out.len() < RATE / 10 { Err(strange()) } else { Ok(out) }
+    if let Some((_, each)) = &mut slower { for (s, out) in each.iter_mut().zip(&mut outs) { s.finish(out); } }
+    if outs[0].is_empty() { return Err(strange()) }
+    if sides == 1 && early == 0 { outs[0].truncate(most); return Ok(outs.swap_remove(0)) }
+    let end = outs[0].len().min(early + most / sides);
+    Ok((early.min(end)..end).flat_map(|n| outs.iter().map(move |o| o.get(n).copied().unwrap_or(0))).collect())
 }
 
 /// A WAV file with one channel.

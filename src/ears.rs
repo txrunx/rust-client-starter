@@ -40,6 +40,13 @@ impl Line {
     pub fn text(&self) -> String { self.words.iter().map(|w| w.text.as_str()).collect::<String>().trim().to_owned() }
 }
 
+/// Gives every word its share of the time, by its length.
+pub fn spread(start: f32, end: f32, words: Vec<String>) -> Vec<Word> {
+    let all = words.iter().map(String::len).sum::<usize>().max(1) as f32;
+    let mut at = start;
+    words.into_iter().map(|text| { let from = at; at += (end - start) * text.len() as f32 / all; Word { start: from, end: at, text, sure: 1.0 } }).collect()
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct Wish {
     /// Like "en". Empty when the listener should find out.

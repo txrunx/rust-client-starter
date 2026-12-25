@@ -57,6 +57,8 @@ pub struct Config {
     #[serde(default)]
     pub speech: Speech,
     #[serde(default)]
+    pub video: Video,
+    #[serde(default)]
     pub bots: Bots,
     #[serde(default)]
     pub ai: Ai,
@@ -182,6 +184,7 @@ pub struct Apps {
     pub team: bool,
     pub phone: bool,
     pub speech: bool,
+    pub video: bool,
     pub bots: bool,
     pub invoices: bool,
     pub crm: bool,
@@ -202,6 +205,7 @@ impl Apps {
             self.team,
             self.phone,
             self.speech,
+            self.video,
             self.changes,
             self.chats,
             self.signing,
@@ -251,6 +255,7 @@ impl Default for Apps {
             team: true,
             phone: true,
             speech: true,
+            video: true,
             bots: true,
             invoices: true,
             crm: true,
@@ -564,6 +569,33 @@ impl Speech {
     }
 }
 
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Video {
+    /// Videos, and the long ones that clips are cut from, are deleted after this many days. 0 keeps them.
+    pub keep_days: u64,
+    /// The longest video that clips can be cut from.
+    pub most_minutes: u64,
+    /// The largest file.
+    pub most_megabytes: usize,
+    /// The longest video that is made.
+    pub most_film_minutes: u64,
+    /// What the AI may cost, in US dollars.
+    pub most_per_month: f64,
+}
+
+impl Default for Video {
+    fn default() -> Self {
+        Self { keep_days: 0, most_minutes: 180, most_megabytes: 2000, most_film_minutes: 10, most_per_month: 50.0 }
+    }
+}
+
+impl Video {
+    fn check(&self) -> Result<(), String> {
+        if self.keep_days <= 3650 && (1..=600).contains(&self.most_minutes) && (1..=4000).contains(&self.most_megabytes) && (1..=30).contains(&self.most_film_minutes) && self.most_per_month > 0.0 { Ok(()) } else { Err("video.keep_days must be 3650 at most, video.most_minutes 1 to 600, video.most_megabytes 1 to 4000, video.most_film_minutes 1 to 30, and video.most_per_month more than 0".into()) }
+    }
+}
+
 /// The AI. Its key comes from the environment variable ANTHROPIC_API_KEY, or AI_KEY for another server.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -852,6 +884,7 @@ impl Config {
         config.team.check()?;
         config.phone.check()?;
         config.speech.check()?;
+        config.video.check()?;
         config.bots.check()?;
         config.ai.check()?;
         config.browse.check()?;

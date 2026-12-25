@@ -19,6 +19,7 @@ mod input;
 mod jobs;
 mod mail;
 mod markdown;
+mod media;
 mod packed;
 mod paper;
 mod passages;

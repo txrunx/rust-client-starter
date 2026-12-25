@@ -5,14 +5,13 @@ use super::*;
 use crate::clock::time;
 use crate::export::{csv_file, file, Cell};
 use crate::input::search_box;
+use crate::media::{kind_of, send_file, with_player};
 use crate::ui::{badge, checkbox, confirm, error_text, field, heading, select, stat, Page, PageResult, Visitor};
-use axum::body::Body;
 use axum::extract::Query;
-use axum::http::{header, HeaderMap, HeaderValue};
+use axum::http::HeaderMap;
 use axum::response::{IntoResponse, Redirect, Response};
 use axum::Form;
 use maud::{html, Markup};
-use std::io::{Read, Seek, SeekFrom};
 
 pub const MENU: [(&str, &str, Role); 3] = [("/speech", "Recordings", Role::Viewer), ("/voiceovers", "Voice-overs", Role::Viewer), ("/speech/setup", "Speech files", Role::Admin)];
 const MOST_FOUND: usize = 50;
@@ -107,25 +106,11 @@ struct Moment { at: Option<f32> }
 
 fn is_video(name: &str) -> bool { kind_of(name).starts_with("video/") }
 
-fn kind_of(name: &str) -> &'static str {
-    match name.rsplit_once('.').map(|n| n.1.to_lowercase()).as_deref() {
-        Some("mp3") => "audio/mpeg", Some("m4a" | "aac") => "audio/mp4", Some("wav") => "audio/wav", Some("ogg" | "oga" | "opus") => "audio/ogg", Some("flac") => "audio/flac",
-        Some("mp4" | "m4v" | "mov") => "video/mp4", Some("webm") => "video/webm", Some("mkv") => "video/x-matroska",
-        _ => "application/octet-stream",
-    }
-}
-
 fn player(id: u64, is_video: bool, at: Option<f32>) -> Markup {
     let from = format!("/speech/{id}/sound{}", at.filter(|a| *a > 0.0).map_or(String::new(), |a| format!("#t={a:.2}")));
     html! { div class="card player" id="player" {
         @if is_video { video controls preload="metadata" autoplay[at.is_some()] src=(from) {} } @else { audio controls preload="metadata" autoplay[at.is_some()] src=(from) {} }
     } }
-}
-
-/// Lets this page play sound from here, which other pages have no need for.
-fn with_sound(page: Markup) -> Response {
-    let policy = "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
-    ([(header::CONTENT_SECURITY_POLICY, HeaderValue::from_static(policy))], page).into_response()
 }
 
 fn progress(app: &App, i: &Item) -> Markup {
@@ -199,7 +184,7 @@ fn item_view(app: &App, user: &User, id: u64, at: Option<f32>, error: &str) -> P
     match &i.what { What::Recording(r) => recording_view(app, user, &i, r, at, error), What::Voice(v) => voice_view(app, user, &i, v) }
 }
 
-async fn item_page(State(app): State<App>, Visitor(user): Visitor, Path(id): Path<u64>, Query(moment): Query<Moment>) -> PageResult<Response> { Ok(with_sound(item_view(&app, &user, id, moment.at.filter(|a| a.is_finite()), "")?)) }
+async fn item_page(State(app): State<App>, Visitor(user): Visitor, Path(id): Path<u64>, Query(moment): Query<Moment>) -> PageResult<Response> { Ok(with_player(item_view(&app, &user, id, moment.at.filter(|a| a.is_finite()), "")?)) }
 
 async fn names_form(State(app): State<App>, Visitor(user): Visitor, Path(id): Path<u64>, Form(form): Form<Vec<(String, String)>>) -> PageResult<Response> {
     let done = set_names(&app, &user, id, form.into_iter().filter(|f| f.0 == "name").map(|f| f.1).collect());
@@ -237,7 +222,7 @@ fn line_view(app: &App, user: &User, id: u64, n: usize, typed: Option<&LineForm>
     }))
 }
 
-async fn line_page(State(app): State<App>, Visitor(user): Visitor, Path((id, n)): Path<(u64, usize)>) -> PageResult<Response> { Ok(with_sound(line_view(&app, &user, id, n, None, "")?)) }
+async fn line_page(State(app): State<App>, Visitor(user): Visitor, Path((id, n)): Path<(u64, usize)>) -> PageResult<Response> { Ok(with_player(line_view(&app, &user, id, n, None, "")?)) }
 async fn line_form(State(app): State<App>, Visitor(user): Visitor, Path((id, n)): Path<(u64, usize)>, Form(form): Form<LineForm>) -> PageResult<Response> {
     let done = set_line(&app, &user, id, n, &form.text, form.speaker);
     retry(done.map(|()| go(format!("/speech/{id}#l{n}"))), |problem| line_view(&app, &user, id, n, Some(&form), problem))
@@ -348,36 +333,6 @@ async fn how_form(State(app): State<App>, Visitor(user): Visitor, Form(form): Fo
 
 // ---- Files ----
 
-/// Sends a file, or the part that a player asks for.
-fn send_file(path: &std::path::Path, kind: &str, headers: &HeaderMap) -> Result<Response> {
-    let mut open = std::fs::File::open(path).map_err(|_| AppError::not_found("File"))?;
-    let size = open.metadata().map_err(AppError::internal)?.len();
-    let asked = headers.get(header::RANGE).and_then(|v| v.to_str().ok()).and_then(|v| v.strip_prefix("bytes=")).filter(|v| !v.contains(',')).and_then(|v| v.split_once('-'));
-    let range = asked.and_then(|(from, to)| match (from.parse::<u64>().ok(), to.parse::<u64>().ok()) {
-        (Some(from), to) => Some((from, to.unwrap_or(u64::MAX).min(size.saturating_sub(1)))),
-        (None, Some(last)) => Some((size.saturating_sub(last), size.saturating_sub(1))),
-        _ => None,
-    });
-    if range.is_some_and(|(from, to)| from > to || from >= size) { return Ok((StatusCode::RANGE_NOT_SATISFIABLE, [(header::CONTENT_RANGE, format!("bytes */{size}"))]).into_response()) }
-    let (from, to) = range.unwrap_or((0, size.saturating_sub(1)));
-    let long = if size == 0 { 0 } else { to - from + 1 };
-    open.seek(SeekFrom::Start(from)).map_err(AppError::internal)?;
-    // Small pieces, so that a long video never sits in the memory.
-    let pieces = futures_util::stream::unfold((open, long), |(mut open, left)| async move {
-        if left == 0 { return None }
-        let mut piece = vec![0; left.min(256 * 1024) as usize];
-        let read = open.read_exact(&mut piece).map(|()| piece);
-        let left = if read.is_ok() { left - left.min(256 * 1024) } else { 0 };
-        Some((read, (open, left)))
-    });
-    let mut answer = ([(header::CONTENT_TYPE, kind.to_owned()), (header::ACCEPT_RANGES, "bytes".into()), (header::CONTENT_LENGTH, long.to_string())], Body::from_stream(pieces)).into_response();
-    if range.is_some() {
-        *answer.status_mut() = StatusCode::PARTIAL_CONTENT;
-        answer.headers_mut().insert(header::CONTENT_RANGE, HeaderValue::from_str(&format!("bytes {from}-{to}/{size}")).map_err(AppError::internal)?);
-    }
-    Ok(answer)
-}
-
 async fn sound_file(State(app): State<App>, Visitor(user): Visitor, headers: HeaderMap, Path(id): Path<u64>) -> PageResult<Response> {
     let i = see(&app, &user, id)?;
     Ok(send_file(&place(&app, id), i.recording().map_or("audio/wav", |r| kind_of(&r.file)), &headers)?)
@@ -397,10 +352,7 @@ async fn download(State(app): State<App>, Visitor(user): Visitor, Path((id, what
             csv_file("transcript.csv", "\"Start\",\"End\",\"Speaker\",\"Text\"", rows.iter().map(|(l, who, text)| vec![Cell::Plain(format!("{:.2}", l.start())), Cell::Plain(format!("{:.2}", l.end())), Cell::Text(who), Cell::Text(text)]))
         }
         "file" if i.voice().is_some() => {
-            let named = file(&named("wav"), "audio/wav", ());
-            let mut answer = send_file(&place(&app, id), "audio/wav", &HeaderMap::new())?;
-            if let Some(name) = named.headers().get(header::CONTENT_DISPOSITION) { answer.headers_mut().insert(header::CONTENT_DISPOSITION, name.clone()); }
-            answer
+            media::download(&place(&app, id), &named("wav"), "audio/wav")?
         }
         _ => return Err(AppError::not_found("File").into()),
     })
@@ -410,19 +362,10 @@ async fn download(State(app): State<App>, Visitor(user): Visitor, Path((id, what
 
 fn setup_view(app: &App, user: &User) -> PageResult {
     user.need(Role::Admin)?;
-    let speech = &app.apps.speech.speech;
-    let skills = [
-        (Skill::Listening, "Writing down recordings", "In about 100 languages, best in the large ones. Made by OpenAI (Whisper) and the WeSpeaker project.", "listening"),
-        (Skill::Speaking, "Speaking", "English, with 8 voices. Made by the Kokoro project.", "speaking"),
-    ];
-    let is_busy = skills.iter().any(|s| speech.fetching(s.0).is_some());
+    let (cards, is_busy) = app.apps.speech.speech.cards(app, MENU[2].0);
     Ok(page("Speech files", 2, is_busy).show(app, user, html! {
         (heading("Speech files", "Downloaded once. After that, nothing you record or write is sent to anyone", html! {}))
-        @for (skill, title, about, name) in skills { div class="card narrow" { h2 { (title) } p class="muted" { (about) } br;
-            @if let Some(here) = speech.fetching(skill) { label { "Downloading, " (here) " of " (skill.megabytes()) " MB" progress max=(skill.megabytes()) value=(here) {} } }
-            @else if speech.is_on(app, skill) { p { (badge("up", "✓", "Ready")) } }
-            @else { (error_text(&speech.problem(skill))) form method="post" { button class="btn primary" name="what" value=(name) { "Download " (skill.megabytes()) " MB" } } }
-        } }
+        (cards)
     }))
 }
 
@@ -433,7 +376,7 @@ struct SetupForm { what: String }
 
 async fn setup_form(State(app): State<App>, Visitor(user): Visitor, Form(form): Form<SetupForm>) -> PageResult<Response> {
     user.need(Role::Admin)?;
-    let skill = match form.what.as_str() { "listening" => Skill::Listening, "speaking" => Skill::Speaking, _ => return Err(AppError::invalid("Choose what to download").into()) };
+    let skill = Skill::named(&form.what)?;
     if app.apps.speech.speech.may_get(skill) {
         let app = app.clone();
         tokio::spawn(async move {

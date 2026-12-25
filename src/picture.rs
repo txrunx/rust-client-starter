@@ -48,7 +48,7 @@ pub fn fit(picture: RgbImage, mut side: u32, max: usize) -> (Vec<u8>, u32, u32) 
     }
 }
 
-fn jpg(picture: &RgbImage, quality: u8) -> Vec<u8> {
+pub fn jpg(picture: &RgbImage, quality: u8) -> Vec<u8> {
     let mut out = Vec::new();
     // Writing to memory can't fail, and the sizes are checked before.
     let _ = JpegEncoder::new_with_quality(&mut out, quality).encode_image(picture);

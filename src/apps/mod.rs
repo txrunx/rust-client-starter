@@ -30,6 +30,7 @@ pub mod staff;
 pub mod stock;
 pub mod surveys;
 pub mod uptime;
+pub mod video;
 pub mod webtext;
 
 use crate::auth::{Role, User};
@@ -65,6 +66,7 @@ pub struct Running {
     pub team: team::Engine,
     pub phone: phone::Engine,
     pub speech: speech::Engine,
+    pub video: video::Engine,
     pub bots: bots::Engine,
 }
 
@@ -94,6 +96,7 @@ impl Running {
             team: team::Engine::new(config)?,
             phone: phone::Engine::new(config),
             speech: speech::Engine::default(),
+            video: video::Engine::new(config),
             bots: bots::Engine::new(config)?,
         })
     }
@@ -127,6 +130,7 @@ pub fn create_tables(w: &Writer) -> Result<()> {
     team::create_tables(w)?;
     phone::create_tables(w)?;
     speech::create_tables(w)?;
+    video::create_tables(w)?;
     bots::create_tables(w)?;
     Ok(())
 }
@@ -210,6 +214,9 @@ pub fn routes(config: &Config) -> Router<App> {
     }
     if config.apps.speech {
         router = router.merge(speech::routes(&config.speech));
+    }
+    if config.apps.video {
+        router = router.merge(video::routes(&config.video));
     }
     if config.apps.phone {
         router = router.merge(phone::routes());
@@ -314,6 +321,9 @@ pub fn menu(config: &Config) -> Vec<(&'static str, &'static str, Role)> {
     if config.apps.speech {
         menu.extend(speech::MENU);
     }
+    if config.apps.video {
+        menu.extend(video::MENU);
+    }
     if config.apps.phone {
         menu.push(phone::MENU);
     }
@@ -347,6 +357,11 @@ pub fn start_jobs(app: &App) {
     }
     if app.config.apps.speech {
         tokio::spawn(speech::run_work(app.clone()));
+    }
+    if app.config.apps.video {
+        if let Err(e) = video::after_restart(app) { eprintln!("videos: {}", e.message); }
+        tokio::spawn(video::run_films(app.clone()));
+        tokio::spawn(video::run_longs(app.clone()));
     }
     if app.config.apps.phone {
         if let Err(e) = phone::after_restart(app) { eprintln!("phone calls: {}", e.message); }
@@ -429,6 +444,7 @@ pub fn tidy(app: &App) -> Result<()> {
     team::forget_old(app)?;
     phone::forget_old(app)?;
     speech::forget_old(app)?;
+    video::forget_old(app)?;
     Ok(())
 }
 
@@ -480,6 +496,9 @@ pub fn events(config: &Config) -> Vec<(&'static str, &'static str)> {
     }
     if config.apps.speech {
         events.push(("recording_written", "a recording is written down"));
+    }
+    if config.apps.video {
+        events.push(("video_ready", "a video is ready"));
     }
     if config.apps.phone {
         events.push(("phone_request", "the phone assistant notes a request"));

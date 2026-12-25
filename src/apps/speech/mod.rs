@@ -7,17 +7,17 @@ mod texts;
 
 pub use pages::MENU;
 
-use crate::auth::{random_token, Role, User};
+use crate::auth::{Role, User};
 use crate::config;
 use crate::db::{require, Reader, Writer};
-use crate::ears::{Heard, Line, Wish, Word};
+use crate::ears::{spread, Heard, Line, Wish, Word};
+use crate::media::{self, Sent};
 use crate::error::{AppError, Result};
 use crate::input::required;
 use crate::speech_kit::{Skill, Speech};
 use crate::voice::{self, Mouth, VOICES};
 use crate::{alerts, now_ms, sound, App};
-use axum::extract::multipart::{Multipart, MultipartError};
-use axum::extract::{DefaultBodyLimit, Path, State};
+use axum::extract::{DefaultBodyLimit, Multipart, Path, State};
 use axum::http::StatusCode;
 use axum::routing::{get, post};
 use axum::{Json, Router};
@@ -170,39 +170,20 @@ fn update(app: &App, id: u64, f: impl FnOnce(&mut Item)) -> Result<Option<Item>>
 
 // ---- Recordings ----
 
-/// A file that was sent and has no place yet. It is deleted unless it is kept.
-struct Sent { name: String, path: PathBuf }
-impl Drop for Sent { fn drop(&mut self) { let _ = std::fs::remove_file(&self.path); } }
-
 #[derive(Default)]
 struct Order { files: Vec<Sent>, language: String, to_english: bool, speakers: usize, shared: bool }
 
-fn upload_error(e: MultipartError, most: usize) -> AppError {
-    if e.status() == StatusCode::PAYLOAD_TOO_LARGE { AppError::invalid(format!("Together the files are larger than {most} MB. Add fewer at once")) } else { AppError::invalid("The upload was interrupted. Please try again") }
-}
-
-/// Reads the form, and writes the files down piece by piece, since they can be large.
-async fn take(app: &App, mut form: Multipart) -> Result<Order> {
-    let wrong = |e| upload_error(e, app.config.speech.most_megabytes);
-    let mut order = Order::default();
-    std::fs::create_dir_all(folder(app)).map_err(AppError::internal)?;
-    while let Some(mut field) = form.next_field().await.map_err(wrong)? {
-        let Some(name) = field.file_name().map(str::to_owned) else {
-            let (name, value) = (field.name().unwrap_or("").to_owned(), field.text().await.map_err(wrong)?);
-            match name.as_str() {
-                "language" => order.language = value,
-                "to_english" => order.to_english = true,
-                "shared" => order.shared = true,
-                "speakers" => order.speakers = value.trim().parse().unwrap_or(0),
-                _ => {}
-            }
-            continue;
-        };
-        if name.is_empty() { continue }
-        let sent = Sent { name, path: folder(app).join(format!("new-{}", random_token()?)) };
-        let mut file = std::fs::File::create(&sent.path).map_err(AppError::internal)?;
-        while let Some(piece) = field.chunk().await.map_err(wrong)? { std::io::Write::write_all(&mut file, &piece).map_err(AppError::internal)?; }
-        order.files.push(sent);
+async fn take(app: &App, form: Multipart) -> Result<Order> {
+    let parcel = media::receive(&folder(app), app.config.speech.most_megabytes, form).await?;
+    let mut order = Order { files: parcel.files, ..Order::default() };
+    for (name, value) in parcel.fields {
+        match name.as_str() {
+            "language" => order.language = value,
+            "to_english" => order.to_english = true,
+            "shared" => order.shared = true,
+            "speakers" => order.speakers = value.trim().parse().unwrap_or(0),
+            _ => {}
+        }
     }
     Ok(order)
 }
@@ -247,13 +228,6 @@ fn fit(line: &Line, text: &str) -> Vec<Word> {
     let new: Vec<String> = text.split_whitespace().map(|w| format!(" {w}")).collect();
     if new.len() == line.words.len() { return line.words.iter().zip(new).map(|(w, text)| Word { text, sure: 1.0, ..w.clone() }).collect() }
     spread(line.start(), line.end(), new)
-}
-
-/// Gives every word its share of the time, by its length.
-fn spread(start: f32, end: f32, words: Vec<String>) -> Vec<Word> {
-    let all = words.iter().map(String::len).sum::<usize>().max(1) as f32;
-    let mut at = start;
-    words.into_iter().map(|text| { let from = at; at += (end - start) * text.len() as f32 / all; Word { start: from, end: at, text, sure: 1.0 } }).collect()
 }
 
 /// Corrects a line. Without text it is deleted.
@@ -485,8 +459,7 @@ async fn work_next(app: &App) -> Result<bool> {
 }
 
 pub async fn run_work(app: App) {
-    // Uploads that were interrupted when the program stopped.
-    for file in std::fs::read_dir(folder(&app)).into_iter().flatten().flatten().filter(|f| f.file_name().to_string_lossy().starts_with("new-")) { let _ = std::fs::remove_file(file.path()); }
+    media::forget_unfinished(&folder(&app));
     loop {
         loop {
             match work_next(&app).await {

@@ -39,6 +39,7 @@ Each one works in this dashboard, and also has its own repository with only that
 | Uptime monitor | Website and port checks, outages, status page | [Guide](src/apps/uptime/README.md) | [rust-uptime-monitor](https://github.com/txrunx/rust-uptime-monitor) |
 | Page tracker | Shows and sends what changed on a web page | [Guide](src/apps/changes/README.md) | [rust-page-tracker](https://github.com/txrunx/rust-page-tracker) |
 | Recordings and voice-overs | Writes down recordings with times and speakers, makes subtitles, reads texts aloud | [Guide](src/apps/speech/README.md) | [rust-speech-studio](https://github.com/txrunx/rust-speech-studio) |
+| Videos and clips | Cuts clips with subtitles out of long videos, and makes videos from texts, photos and a voice | [Guide](src/apps/video/README.md) | [rust-video-studio](https://github.com/txrunx/rust-video-studio) |
 | Phone assistant | Answers calls, notes requests and connects callers to a person | [Guide](src/apps/phone/README.md) | [rust-phone-assistant](https://github.com/txrunx/rust-phone-assistant) |
 
 ## What they share

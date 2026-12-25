@@ -42,12 +42,12 @@ Each of these also has its own repository, linked in the [README](README.md).
 | OpenMausBot | AI helpers with a job, notes, files and routines, chats with several of them, a yes before emails and unknown addresses |
 | Pipecat | Answers phone calls by voice through Twilio, notes requests, connects to a person, practice in writing |
 | WhisperX, Voice Studio † | Recordings as text with speakers and times, subtitles, translation to English, English voice-overs, all on the own computer |
+| OpenShorts, OpenMontage †, HyperFrames | Clips with subtitles from long videos, videos from scenes with photos, music and a computer voice, all on the own computer |
 
 ## AI apps
 
 | Inspired by | First version |
 |---|---|
-| OpenShorts, OpenMontage †, HyperFrames | Video clips and editing |
 | Text-to-CAD | 3D models from a description |
 | Frigate | Camera recording and object detection |
 | ComfyUI † | Image generation flows |

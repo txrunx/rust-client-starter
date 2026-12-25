@@ -37,6 +37,7 @@ bots = true                    # assistants that answer questions from your docu
 convert = true                 # documents as clean text, tables and lists
 slides = true                  # presentations from a text
 team = true                    # AI helpers with their own job, notes, files and routines
+video = true                    # clips from long videos, and videos made of scenes
 speech = true                  # recordings as text with speakers, subtitles, voice-overs
 phone = true                   # answers phone calls, notes requests, connects to a person
 study = true                   # notebooks: questions, notes and practice cards from your own sources
@@ -146,6 +147,13 @@ most_per_month = 50.0          # US dollars that the AI may cost
 keep_days = 0                  # recordings and voice-overs are deleted after so many days, 0 keeps them
 most_minutes = 120             # the longest recording
 most_megabytes = 500           # the largest file
+
+[video]
+keep_days = 0                  # videos are deleted after so many days, 0 keeps them
+most_minutes = 180             # the longest video that clips can be cut from
+most_megabytes = 2000          # the largest file
+most_film_minutes = 10         # the longest video that is made
+most_per_month = 50.0          # US dollars that the AI may cost for writing scenes and choosing parts
 
 [team]
 allow_private_addresses = false # true lets helpers read pages inside your network

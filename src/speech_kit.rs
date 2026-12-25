@@ -3,7 +3,9 @@
 use crate::ears::{Ears, Files, Listener};
 use crate::error::{AppError, Result};
 use crate::voice::{Mouth, Speaker, VOICES};
+use crate::ui::{badge, error_text};
 use crate::App;
+use maud::{html, Markup};
 use reqwest::StatusCode;
 use sha2::{Digest, Sha256};
 use std::io::Write;
@@ -44,6 +46,7 @@ impl Skill {
                 .chain([part("speak.onnx", VOICE.into(), "763aa65b6eb5b1d54890a778d269fd03791e95cafe52f02ff5b905e814d2f375")]).collect(),
         }
     }
+    pub fn named(name: &str) -> Result<Self> { match name { "listening" => Ok(Self::Listening), "speaking" => Ok(Self::Speaking), _ => Err(AppError::invalid("Choose what to download")) } }
     pub fn megabytes(self) -> u64 { match self { Self::Listening => 329, Self::Speaking => 345 } }
 }
 
@@ -106,6 +109,20 @@ impl Speech {
     /// How many megabytes are here, while a download runs.
     pub fn fetching(&self, skill: Skill) -> Option<u64> { let f = self.fetch(skill); f.is_on.load(Ordering::Relaxed).then(|| f.bytes.load(Ordering::Relaxed) / 1_000_000) }
     pub fn problem(&self, skill: Skill) -> String { self.fetch(skill).problem.lock().unwrap_or_else(|e| e.into_inner()).clone() }
+
+    /// What is here and what can be downloaded, and whether that is happening now.
+    pub fn cards(&self, app: &App, to: &str) -> (Markup, bool) {
+        let skills = [
+            (Skill::Listening, "Writing down recordings", "In about 100 languages, best in the large ones. Made by OpenAI (Whisper) and the WeSpeaker project.", "listening"),
+            (Skill::Speaking, "Speaking", "English, with 8 voices. Made by the Kokoro project.", "speaking"),
+        ];
+        let cards = html! { @for (skill, title, about, name) in skills { div class="card narrow" { h2 { (title) } p class="muted" { (about) } br;
+            @if let Some(here) = self.fetching(skill) { label { "Downloading, " (here) " of " (skill.megabytes()) " MB" progress max=(skill.megabytes()) value=(here) {} } }
+            @else if self.is_on(app, skill) { p { (badge("up", "✓", "Ready")) } }
+            @else { (error_text(&self.problem(skill))) form method="post" action=(to) { button class="btn primary" name="what" value=(name) { "Download " (skill.megabytes()) " MB" } } }
+        } } };
+        (cards, skills.iter().any(|s| self.fetching(s.0).is_some()))
+    }
 
     /// Says yes once, until `get` is done.
     pub fn may_get(&self, skill: Skill) -> bool { !self.fetch(skill).is_on.swap(true, Ordering::Relaxed) }
